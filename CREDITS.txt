@@ -1,0 +1,47 @@
+Art in Crosswind
+
+The photo textures, skies, scanned props, the human figure and its movements in the art-*.js files of this folder are made from free
+sources, every one CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+Thank you to:
+
+MakeHuman community - https://www.makehumancommunity.org - CC0 1.0 (public domain)
+  the MPFB2 shape targets for the faces and builds (african-female-young, african-male-young, asian-male-young, caucasian-female-old, caucasian-female-young, caucasian-male-old, chin-prominent-incr, chin-width-incr, eyebrows-trans-down, head-age-incr, head-fat-decr, head-fat-incr, head-oval, head-square, mouth-scale-horiz-incr, nose-hump-incr, nose-scale-horiz-incr, nose-scale-vert-incr, r-cheek-bones-incr, r-ear-flap-incr, universal-male-young-averagemuscle-maxweight, universal-male-young-maxmuscle-averageweight), the human base mesh, its shape targets, rig and weights, the system assets pack (skins, eyes, brows, lashes, teeth, hair, clothes, shoes)
+
+Quaternius - https://quaternius.com - CC0 1.0 (public domain)
+  Universal Animation Library (Standard): the people's movements
+
+ambientCG - https://ambientcg.com - CC0 1.0 (public domain)
+  Asphalt031, Bark009, Bark012, Bark014, Bricks085, Bricks099, Bricks100, Concrete025, Concrete031, Concrete034, CorrugatedSteel005, CorrugatedSteel009, DiamondPlate009, Fabric019, Fabric030, Fabric031, Fabric070, Fabric077, Foliage001, Foliage003, Foliage006, Gravel038, Ground037, Ground048, Ground080, Ground106, LeafSet010, Leather014, Leather037, Metal028, Metal038, Metal053C, Metal063, PaintedMetal004, PaintedMetal009, PaintedWood005, PavingStones119, PineNeedles001, Planks039, Planks040, Plaster007, Plastic001, Road007, Rock018, Rock051, Rock058, Rocks024S, Rocks025, RoofingTiles013A, RoofingTiles014B, Rubber004, Rust004, Snow005, Snow014
+
+Poly Haven - https://polyhaven.com - CC0 1.0 (public domain)
+  Amal Kumar: concrete_road_barrier, dry_riverbed_rock, gravel_road, marble_cliff_01, marble_cliff_03, rock_wall_08, rocky_trail, rubble, worn_mossy_plasterwall
+  Arrangemonk: classic_laptop
+  Benny Weimer: trashbag
+  Dario Barresi: rock_face_01
+  Dario Barresi, Greg Zaal: rock_face
+  Dario Barresi, Rico Cilliers: namaqualand_cliff_02, stone_01
+  Dimitrios Savva: quarry_wall, quarry_wall_02, stacked_stone_wall
+  Greg Zaal: approaching_storm, kloofendal_misty_morning_puresky, kloofendal_overcast_puresky, rogland_moonlit_night
+  Greg Zaal, Jarod Guest: kloofendal_38d_partly_cloudy_puresky, kloofendal_48d_partly_cloudy_puresky, qwantani_dawn_puresky, qwantani_dusk_2_puresky, qwantani_moonrise_puresky, qwantani_night_puresky, qwantani_noon_puresky, qwantani_sunset_puresky, syferfontein_18d_clear_puresky, syferfontein_6d_clear_puresky
+  Greg Zaal, Rico Cilliers: namaqualand_boulder_02
+  GurJas Studios: metal_trash_can
+  Hank Kaamura: lifebuoy
+  Jack Mava: old_military_crate
+  James Ray Cock: flood_lights, outdoor_table_chair_set_01, portable_generator, wooden_barrels_01, wooden_crate_01
+  Jarod Guest, Sergey Rudavin: mud_road_puresky
+  John Hutcheson: rusted_wheel_rim_01
+  Josh Dean: street_lamp_01
+  Jurita Burger, Rico Cilliers: wine_bottles_01
+  MP: barrel_stove, old_tyre
+  Mateusz Sadek: bolt_action_rifle_7_62, ocean_buoy, service_pistol
+  Maximilian Schuster: security_light
+  Miroslav Turura: wooden_ladder
+  PierreB3D: cement_bag
+  Prabhjinder Singh: wooden_military_crate
+  Rico Cilliers: modular_wooden_pier, shrub_02
+  Rob Tuytel: aerial_grass_rock, aerial_rocks_02, broken_wall, castle_wall_slates, coast_sand_rocks_02, dead_tree_trunk, defense_wall, mossy_rock, plastered_stone_wall, snow_02, snow_field_aerial, tree_stump_01
+  Serhii Khromov: barrel_03
+  Sơn Nguyễn: square_cobblestone
+  Ulan Cabanilla: metal_jerrycan_green, metal_office_desk
+
+Crosswind's own code, sounds and music: see LICENSE. three.js: see three.LICENSE.txt.
