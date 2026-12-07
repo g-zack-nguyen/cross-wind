@@ -1,6 +1,6 @@
 /* Crosswind 1.0.0: the 163 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
 window.CW = window.CW || {};
-window.CW.BUILD = "1.0.0-8b9ff4469d1a09f8";
+window.CW.BUILD = "1.0.0-79031664fe269912";
 (function (CW) {
   'use strict';
   const qs = (typeof location !== 'undefined' && location && location.search) || '';

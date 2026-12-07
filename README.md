@@ -2,7 +2,7 @@
 
 An original offline sniper game for a laptop browser: scout, tag, read the wind and take long shots across 8 story missions in a fictional country after a coup; stealth, bullet camera, loadouts and skills.
 
-**Play:** https://g-zack-nguyen.github.io/crosswind/
+**Play:** https://g-zack-nguyen.github.io/cross-wind/
 
 Crosswind is made for a desktop browser on a laptop or a desktop computer, with a keyboard and a mouse: Safari,
 Chrome, Edge or Firefox. There is no phone or tablet version.
@@ -46,7 +46,7 @@ new version is out, the game says **New version ready** with an **Update now** b
 ## These files
 
 The finished game for GitHub Pages: 74 files in one folder, no sub-folders. A new version replaces all of
-them in one commit. Version 1.0.0 (build 1.0.0-8b9ff4469d1a09f8).
+them in one commit. Version 1.0.0 (build 1.0.0-79031664fe269912).
 
 Crosswind itself: all rights reserved, see LICENSE. The 3D world is drawn with three.js, under the MIT License: see
 three.LICENSE.txt.
