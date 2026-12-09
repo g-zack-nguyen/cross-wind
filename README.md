@@ -46,7 +46,7 @@ new version is out, the game says **New version ready** with an **Update now** b
 ## These files
 
 The finished game for GitHub Pages: 74 files in one folder, no sub-folders. A new version replaces all of
-them in one commit. Version 1.0.0 (build 1.0.0-79031664fe269912).
+them in one commit. Version 1.0.1 (build 1.0.1-177bec941aa44d48).
 
 Crosswind itself: all rights reserved, see LICENSE. The 3D world is drawn with three.js, under the MIT License: see
 three.LICENSE.txt.

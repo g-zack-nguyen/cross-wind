@@ -1,6 +1,6 @@
-/* Crosswind 1.0.0: the 163 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
+/* Crosswind 1.0.1: the 165 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
 window.CW = window.CW || {};
-window.CW.BUILD = "1.0.0-79031664fe269912";
+window.CW.BUILD = "1.0.1-177bec941aa44d48";
 (function (CW) {
   'use strict';
   const qs = (typeof location !== 'undefined' && location && location.search) || '';
@@ -101,7 +101,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
 ;
 (function (CW) {
   'use strict';
-  CW.VERSION = '1.0.0';
+  CW.VERSION = '1.0.1';
   CW.BUILD = typeof CW.BUILD === 'string' ? CW.BUILD : '';
 })(window.CW = window.CW || {});
 ;
@@ -418,7 +418,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     KEY: KEYS.main,
     BACKUP_KEY: KEYS.backup,
     QUARANTINE_PREFIX: KEYS.quarantine,
-    VERSION: 1,
+    VERSION: 2,
     GRAPHICS: GRAPHICS.slice(),
     SCOPE_MODES: SCOPE_MODES.slice(),
     CODE_MAX,
@@ -435,7 +435,9 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     _lastRaw: undefined,
     _timer: null,
     _saves: 0,
-    migrations: {},
+    migrations: {
+      2: (w) => { w.training = { done: true }; },
+    },
 
     defaults() {
       const now = Date.now();
@@ -1077,7 +1079,9 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     const stats = Object.assign({ distance: 0, shots: 0, hits: 0, longest: 0, headShots: 0, kills: 0, knockOuts: 0, bulletCams: 0 }, b.stats);
     const d = {
       v: b.v, createdAt: b.createdAt, lastSaved: b.lastSaved, lastSeen: b.lastSeen, playSeconds: b.playSeconds, seed: b.seed, build: buildId(),
-      hero: b.hero, settings, progress, story: { act: 1, seenCards: [], lastShot: null }, stats, tutorial: b.tutorial, lastBackup: b.lastBackup,
+      hero: b.hero, settings, progress, story: { act: 1, seenCards: [], lastShot: null }, stats, tutorial: b.tutorial,
+      training: { done: false },
+      lastBackup: b.lastBackup,
       run: null, quick: null,
     };
     for (const k of Object.keys(b)) if (!has(d, k)) d[k] = b[k];
@@ -1105,6 +1109,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     st.seenCards = strings(st.seenCards);
     if (st.lastShot !== 'shot' && st.lastShot !== 'held') st.lastShot = null;
     for (const k of STATS) if (!(num(w.stats[k]) && w.stats[k] >= 0)) w.stats[k] = 0;
+    if (typeof w.training.done !== 'boolean') w.training.done = false;
     w.build = buildId();
     if (CW.Progression && typeof CW.Progression.sync === 'function') CW.Progression.sync(w);
     return w;
@@ -1284,6 +1289,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       if (!isPlain(tu.seen) || Object.keys(tu.seen).length > SEEN_MAX) { bad('tutorial.seen'); return; }
       for (const k of Object.keys(tu.seen)) if (typeof tu.seen[k] !== 'boolean') { bad('tutorial.seen.' + k); return; }
     });
+    section('training', (tr) => { if (typeof tr.done !== 'boolean') bad('training.done'); });
     for (const k of ['run', 'quick']) if (has(obj, k) && obj[k] !== null && !isPlain(obj[k])) bad(k);
     return { ok: problems.length === 0, problems };
   }
@@ -5986,6 +5992,9 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
   const READ_EVERY = 4;
   const REST_EVERY = 6;
   const RANGE_MAX = SC.RANGE_MAX;
+  const FOLLOW_HOLD = 0.3;
+  const STICK = 0.010;
+  const COS_STICK = Math.cos(STICK);
   const THIRD_SPREAD = 4;
   const SOUND = 343;
   const DEFAULT_LOADOUT = Object.freeze({ rifle: 'linnet76', scope: 'field', suppressor: false, rounds: [{ kind: 'standard', count: 30 }], parts: {}, skills: {} });
@@ -6019,6 +6028,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       aim: null, rifle: null, wind: null, cam: CW.BulletCam.create(o.bulletCam || 'sometimes'),
       run: CW.BulletRun.create(SW.fast), runBullet: null,
       zero: 100, binoculars: false, hold: false, breathOn: false, rested: '', wasScoped: false,
+      zeroFrom: '', zeroHand: false, _zFirst: false, _zCand: -1, _zCandAt: 0,
+      _zObj: { on: false, x: 0, y: 0, z: 0, from: 'ranged' },
       reading: { ok: false, dist: 0, what: '', ref: null }, lastRange: 0, lastTagged: null,
       readout: { speed: 0, from: 0, arrow: 0, cross: 0, along: 0 },
       bullets, last: null, shots: 0, time: 0, timeScale: 1, story: false, steps: 0,
@@ -6072,6 +6083,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       zeroStep(dir) { return S.setZero(SC.zeroStep(S.zero, dir, S.rifleId, S.scopeId, S.kind()), false); },
       setZero(m, auto) {
         const z = SC.zeroStep(Math.round(m / SC.ZERO_STEP) * SC.ZERO_STEP, 0, S.rifleId, S.scopeId, S.kind());
+        if (!auto) { S.zeroHand = true; S.zeroFrom = 'hand'; }
         if (z !== S.zero) { S.zero = z; emit('scope:zero', { zero: z, auto: !!auto }); }
         return S.zero;
       },
@@ -6121,7 +6133,10 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
           if (I.hit('ArrowUp')) S.zeroStep(1);
           if (I.hit('ArrowDown')) S.zeroStep(-1);
         }
-        if (I.hit('KeyQ') && cam.inScope) S.tag(cam);
+        if (I.hit('KeyQ')) {
+          if (cam.inScope) S.tag(cam);
+          else if (CW.RangeMode && CW.RangeMode.lesson && !(cam.scopeT > 0)) emit('tag:out', null);
+        }
         if (I.hit('KeyR')) { if (rifleHand) S.reload(); else S.reloadArm(); }
         if (I.hit('KeyV') && rifleHand) S.switchKind();
         const breathe = scoped && !S.binoculars && rifleHand;
@@ -6164,25 +6179,68 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
           th.tagged = true; emit('tag', { target: th, first: first1 });
           return th;
         }
-        if (!RAY.hit || RAY.what !== 'person') return null;
+        const pl = RAY.hit && RAY.what === 'thing' && RAY.ref && RAY.ref.target && RAY.ref.target.kind === 'plate' ? RAY.ref.target : null;
+        if (pl && CW.RangeMode && CW.RangeMode.lesson && pl.ref === RAY.ref) {
+          const first2 = !pl.tagged;
+          pl.tagged = true; pl.taggedAt = S.time;
+          S.lastTagged = pl;
+          emit('tag', { target: pl, first: first2 });
+          return pl;
+        }
+        if (!RAY.hit || RAY.what !== 'person') return S._noTag();
         const tg = TG.byRef(RAY.ref) || (RAY.ref && RAY.ref.data) || null;
-        if (!tg) return null;
+        if (!tg) return S._noTag();
         const first = !tg.tagged;
         tg.tagged = true; tg.taggedAt = S.time;
         S.lastTagged = tg;
         emit('tag', { target: tg, first });
         return tg;
       },
+      _noTag() {
+        if (CW.RangeMode && CW.RangeMode.lesson) emit('tag:none', { what: RAY.hit ? RAY.what : '', dist: RAY.hit ? RAY.dist : 0 });
+        return null;
+      },
 
       _autoZero(player) {
-        let range = 0;
+        let range = 0, from = 'ranged';
         const tg = S.lastTagged;
         if (tg && !tg.down && !(tg.life && tg.life.state === 'dead')) {
           const ey = player.y + player.eye;
           range = Math.sqrt((tg.x - player.x) * (tg.x - player.x) + (tg.y + 1.25 - ey) * (tg.y + 1.25 - ey) + (tg.z - player.z) * (tg.z - player.z));
+          from = 'tagged';
         } else range = S.lastRange;
         const z = SC.autoZero(S.level, range, S.rifleId, S.scopeId, S.kind());
-        if (z !== null) S.setZero(z, true);
+        if (z !== null) { S.setZero(z, true); S.zeroFrom = from; }
+      },
+      _follow(player, cam) {
+        const R = S.reading, O = S._zObj, first = S._zFirst;
+        S._zFirst = false;
+        const obj = R.ok && (R.what === 'person' || R.what === 'thing');
+        if (obj) { O.on = true; O.x = RAY.x; O.y = RAY.y; O.z = RAY.z; O.from = S._isTagged(R.ref) ? 'tagged' : 'ranged'; }
+        if (S.zeroHand) return;
+        let range = obj ? R.dist : 0, from = obj ? O.from : 'ranged';
+        if (!obj) {
+          const tg = S.lastTagged;
+          if (O.on && S._near(O.x, O.y, O.z, cam)) { range = S._dist(O.x, O.y, O.z, cam); from = O.from; }
+          else if (tg && !tg.down && !(tg.life && tg.life.state === 'dead') && S._near(tg.x, tg.y + 1.25, tg.z, cam)) { range = S._dist(tg.x, tg.y + 1.25, tg.z, cam); from = 'tagged'; }
+          else if (R.ok) range = R.dist;
+          else { S._zCand = -1; if (first) S._autoZero(player); return; }
+        }
+        const z = SC.autoZero(S.level, range, S.rifleId, S.scopeId, S.kind());
+        if (z === null) return;
+        if (z !== S._zCand) { S._zCand = z; S._zCandAt = S.time; }
+        if ((first || S.time - S._zCandAt >= FOLLOW_HOLD) && (z !== S.zero || S.zeroFrom !== from)) { S.setZero(z, true); S.zeroFrom = from; }
+      },
+      _near(x, y, z, cam) {
+        const dx = x - cam.pos.x, dy = y - cam.pos.y, dz = z - cam.pos.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return d > 0 && (dx * cam.fwd.x + dy * cam.fwd.y + dz * cam.fwd.z) / d >= COS_STICK;
+      },
+      _dist(x, y, z, cam) { const dx = x - cam.pos.x, dy = y - cam.pos.y, dz = z - cam.pos.z; return Math.sqrt(dx * dx + dy * dy + dz * dz); },
+      _isTagged(ref) {
+        if (!ref) return false;
+        const tg = TG.byRef(ref);
+        if (tg) return !!tg.tagged;
+        return !!((ref.data && ref.data.tagged) || ref.tagged);
       },
 
       _rest(p) {
@@ -6447,7 +6505,9 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
         S.steps++;
         const scoped = !!(cam && cam.inScope && !S.binoculars);
         const up = !!(cam && cam.scoped && !S.binoculars);
-        if (up && !S.wasScoped && CW.Difficulty.get(S.level).autoZero) S._autoZero(player);
+        const autoZero = !!CW.Difficulty.get(S.level).autoZero;
+        if (up && !S.wasScoped) S._zFirst = autoZero && !S.zeroHand;
+        else if (!up && S.wasScoped) { S.zeroHand = false; S._zFirst = false; S._zCand = -1; }
         S.wasScoped = up;
         if (player && S.steps % REST_EVERY === 0) S.rested = S._rest(player);
         if (dt > 0) {
@@ -6477,6 +6537,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
           const R = S.reading;
           R.ok = RAY.hit && RAY.dist <= RANGE_MAX; R.dist = R.ok ? RAY.dist : 0; R.what = RAY.what; R.ref = RAY.ref;
           if (S.binoculars && R.ok) S.lastRange = R.dist;
+          if (up && scoped && autoZero) S._follow(player, cam);
           S._spotter(S.binoculars && R.ok && R.what === 'person' ? R.ref : null, cam);
         } else if (!(cam && cam.inScope)) { S.reading.ok = false; S.spotLast = null; }
         if (player) S.wind.readout(player.x, player.z, S.time, player.eye, cam ? cam.yaw : 0, S.readout);
@@ -6527,10 +6588,11 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
   const FR = CW.FiringRange;
   const HOURS = 15.5;
   const FLAG_EVERY = 6;
+  const lessonLoadout = () => ({ rifle: 'linnet76', scope: 'field', suppressor: false, rounds: [{ kind: 'standard', count: 30 }], parts: {}, skills: {} });
   const emit = (n, d) => { if (CW.Events) CW.Events.emit(n, d); };
 
   const RM = {
-    on: false, wind: false, trialRun: null, trialId: '', plates: [], flags: [], line: '', lineAt: -1, result: null,
+    on: false, wind: false, trialRun: null, trialId: '', plates: [], flags: [], line: '', lineAt: -1, result: null, lesson: false,
     trackers: [], plateHit: [], bulletIds: [], steps: 0, progress: null,
     _keep: null, _tmp: { x: 0, z: 0, speed: 0, from: 0, zone: -1 },
 
@@ -6538,7 +6600,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       const opts = o || {};
       const G = CW.Game;
       if (!G || !G.world) return { ok: false, line: 'The game is not ready.' };
-      const trialId = opts.trial || '';
+      const lesson = !!opts.lesson;
+      const trialId = lesson ? '' : opts.trial || '';
       if (trialId) {
         const can = FR.canRun(trialId, opts.owned || []);
         if (!can.ok) return can;
@@ -6569,7 +6632,17 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       S.setLevel('normal');
       RM.trialId = trialId;
       RM.result = null; RM.line = ''; RM.lineAt = -1;
-      if (trialId) {
+      RM.lesson = lesson;
+      if (lesson) {
+        S.setLoadout(lessonLoadout());
+        S.setArms(null);
+        S.setBulletCam('off');
+        S.platesAreKills = false;
+        RM.trialRun = null;
+        for (const p of RM.plates) { p.target.tagged = false; p.target.taggedAt = -1; }
+        RM.setWind(false);
+        RM._toLine('stand');
+      } else if (trialId) {
         const def = FR.byId(trialId);
         S.setLoadout(FR.trialLoadout(trialId, opts.loadout || RM._keep.loadout, (opts.parts || {})[trialId]));
         S.setBulletCam('off');
@@ -6587,6 +6660,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
         RM._toLine('stand');
       }
       RM._flags(true);
+      if (lesson) return { ok: true, line: 'Training.' };
       return { ok: true, line: trialId ? FR.lineOf(trialId) : 'Free practice, the wind ' + (RM.wind ? 'on' : 'off') + '.' };
     },
     _startTrial(def) {
@@ -6620,7 +6694,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     leave() {
       if (!RM.on) return false;
       const G = CW.Game, k = RM._keep || {};
-      RM.on = false; RM.trialRun = null; RM.trialId = '';
+      if (RM.lesson && CW.Training && CW.Training.on) CW.Training.stop();
+      RM.on = false; RM.trialRun = null; RM.trialId = ''; RM.lesson = false;
       G.shooting.stepHook = null;
       G.useWorld('test');
       if (typeof k.hours === 'number') G.setTime(k.hours);
@@ -6692,6 +6767,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       }
       RM.steps++;
       if (RM.steps % FLAG_EVERY === 0) RM._flags(false);
+      if (RM.lesson && CW.Training && CW.Training.on) CW.Training.step(dt);
     },
     _flags() {
       const S = CW.Game.shooting, w = S && S.wind, tmp = RM._tmp;
@@ -6709,7 +6785,283 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     CW.Events.on('shot:hit', (e) => RM._hit(e));
     CW.Events.on('shot:landed', (e) => RM._landed(e));
   }
+  RM.lessonLoadout = lessonLoadout;
   CW.RangeMode = RM;
+})(window.CW = window.CW || {});
+;
+(function (CW) {
+  'use strict';
+  const OF = 12;
+  const DONE_FOR = 1;
+  const MIN_SHOW = 1.5;
+  const BREATH_FOR = 1;
+  const RUN_FOR = 1;
+  const WALK_FOR = 3;
+  const MAT_R = 2;
+  const ROUNDS = 30, ROUNDS_LOW = 10;
+  const emit = (n, d) => { if (CW.Events) CW.Events.emit(n, d); };
+  const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const data = () => (CW.Save && CW.Save.data) || null;
+
+  function keysOf(save) {
+    const S = CW.Settings;
+    const k = (id, def) => { try { return S && S.keyFor && S.keyName ? S.keyName(S.keyFor(save, id)) : def; } catch (e) { return def; } };
+    const s = save && isPlain(save.settings) ? save.settings : {};
+    return {
+      w: k('moveForward', 'W'), a: k('moveLeft', 'A'), s: k('moveBack', 'S'), d: k('moveRight', 'D'), run: k('run', 'Shift'),
+      crouch: k('crouch', 'C'), prone: k('prone', 'Z'), tag: k('tag', 'Q'), bino: k('binoculars', 'B'), use: k('use', 'E'),
+      up: k('zeroUp', 'Up'), down: k('zeroDown', 'Down'), reload: k('reload', 'R'),
+      aimHold: s.scopeMode !== 'toggle', breathHold: s.breathMode !== 'toggle',
+    };
+  }
+  const plate = (dist) => { const RM = CW.RangeMode; if (!RM || !RM.plates) return null; for (const p of RM.plates) if (p.dist === dist) return p; return null; };
+  const prone = (p) => !!p && p.stance === 'prone' && p.blend >= 1;
+  const scoped = (G) => !!(G.cam && G.cam.inScope && G.cam.mode === 'scope' && G.shooting && !G.shooting.binoculars);
+
+  const L = {
+    t: 0, index: 0, cardAt: 0, met: false, passedAt: -1, shown: false, first: false, hit200: false, textKey: -2,
+    d0: 0, ran: 0, crouched: false, proned: false, z0: 0, held: 0, tagged: false, binoTag: false, hit: false, proneShots: Object.create(null),
+    note: '',
+  };
+  function resetCard() {
+    L.met = false; L.passedAt = -1; L.shown = false;
+    L.ran = 0; L.crouched = false; L.proned = false; L.held = 0; L.tagged = false; L.binoTag = false; L.hit = false;
+    L.proneShots = Object.create(null);
+    L.note = '';
+    const G = CW.Game;
+    L.d0 = G && G.player ? G.player.distance : 0;
+    L.z0 = G && G.cam ? G.cam.zoom : 0;
+  }
+
+  const STEPS = [
+    { id: 'move', text: (k) => k.w + ' ' + k.a + ' ' + k.s + ' ' + k.d + ' to walk, hold ' + k.run + ' to run, ' + k.crouch + ' to crouch, ' + k.prone + ' to go prone, then come back to the mat.',
+      track(G, dt) {
+        const p = G.player;
+        if (p.running) L.ran += dt;
+        if (p.stance === 'crouch' && p.blend >= 1) L.crouched = true;
+        if (prone(p)) L.proned = true;
+      },
+      check(G) { const p = G.player; return p.distance - L.d0 >= WALK_FOR && L.ran >= RUN_FOR && L.crouched && L.proned && Math.hypot(p.x, p.z) <= MAT_R; } },
+    { id: 'scope', text: (k) => 'Move the mouse to look. ' + (k.aimHold ? 'Hold' : 'Click') + ' the right button for the scope; the wheel zooms it from 3x to 9x.',
+      check(G) { return scoped(G) && G.cam.zoom !== L.z0; } },
+    { id: 'range', plate: 200, scopeMark: true, text: (k) => 'The amber mark shows the 200 m plate (its board reads 200). In the scope, hold the dot on it until Range beside the glass reads about 200 m, or press ' + k.tag + ' to tag it.',
+      track(G) { if (onPlate(G, 200)) L.met = true; },
+      tag(e) { const p = plate(200); if (p && e.target === p.target) L.met = true; },
+      check() { return L.met; } },
+    { id: 'zero', plate: 250, scopeMark: true, text: (k) => 'The zero is where the dot meets the round: on Easy and Normal it follows the range of what the dot is on (on Hard, ' + k.up + ' and ' + k.down + ' set it). Hold the dot on the 250 m plate: Zero 250 m.',
+      check(G) { return G.shooting.zero === 250; } },
+    { id: 'breath', plate: 200, text: (k) => 'In the scope, ' + (k.breathHold ? 'hold ' : 'press ') + k.run + ' to hold your breath for up to 6 s: the Breath bar beside the glass empties and the aim steadies.',
+      track(G, dt) { if (scoped(G) && G.shooting.aim.holding) L.held += dt; else L.held = 0; },
+      check() { return L.held >= BREATH_FOR; } },
+    { id: 'fire200', plate: 200, scopeMark: true, text: (k) => 'Put the dot on the 200 m plate, ' + (k.breathHold ? 'hold ' : 'press ') + k.run + ' and click to fire.',
+      shot(e) { if (e.plate === 200) { L.hit = true; L.hit200 = true; } },
+      check() { return L.hit; } },
+    { id: 'wind', plate: 400, scopeMark: true, text: () => 'The wind is on: about 6 m/s from the left, its arrow and m/s at the top right and beside the glass (on Easy a mark also shows where the round will land). Hold the dot on the 400 m plate: Zero 400 m.',
+      enter() { if (CW.RangeMode) CW.RangeMode.setWind(true); },
+      check(G) { return G.shooting.zero === 400; } },
+    { id: 'fire400', plate: 400, scopeMark: true, text: () => 'At 400 m this wind pushes the round about 0.6 m right, 1.5 marks of the reticle: hold 1.5 marks left of the plate and fire.',
+      shot(e) { if (e.plate === 400 && CW.RangeMode.wind) L.hit = true; },
+      check() { return L.hit; } },
+    { id: 'fire600', plate: 600, scopeMark: true, text: (k) => 'Go prone with ' + k.prone + ' and put the dot on the 600 m plate (Zero 600 m), then hold 2 marks left: at 600 m this wind pushes the round about 1.3 m right.',
+      fired(e, G) { L.proneShots[e.id] = prone(G.player); },
+      shot(e) { if (e.plate === 600 && L.proneShots[e.id] === true) L.hit = true; },
+      check() { return L.hit; } },
+    { id: 'binoculars', any: true, text: (k) => k.bino + ' for the binoculars: they read the distance to what is in their middle, and ' + k.tag + ' tags it; a tagged man keeps his mark. Tag a plate.',
+      tag(e, G) { if (e.target && e.target.kind === 'plate' && G.shooting.binoculars) L.binoTag = true; },
+      check() { return L.binoTag; } },
+    { id: 'seen', read: true, text: () => 'A curved mark at the screen\u2019s edge fills as a man sees you; over his head a yellow ? is Suspicious (he comes to look), an orange ? Searching (he hunts for you), a red ! Alarmed (he shoots and calls the others).' },
+    { id: 'noise', read: true, text: (k) => 'Running and shots are heard (the ring at the bottom left shows how far you are heard); hold ' + k.use + ' on a body to carry it, and ' + k.use + ' at a tall bush, a crate or the sea hides it.' },
+  ];
+  const END_TEXT = 'Training done: mission 1 is next.';
+  const END_AGAIN = 'Training done.';
+  const AT = { x: 0, z: 0 };
+  function onPlate(G, dist) {
+    const S = G.shooting, R = S.reading, p = plate(dist);
+    if (!p || !scoped(G) || !R.ok || R.dist < dist - 10 || R.dist > dist + 12) return false;
+    const c = G.cam;
+    AT.x = c.pos.x + c.fwd.x * R.dist; AT.z = c.pos.z + c.fwd.z * R.dist;
+    return Math.hypot(AT.x - p.x, AT.z - p.z) <= 2.5;
+  }
+
+  const off = (m) => Math.round(m) + ' m off';
+  function noteTag(st, e, G) {
+    const tg = e && e.target, RM = CW.RangeMode;
+    if (!tg || tg.kind !== 'plate' || !RM) return;
+    let p = null;
+    for (const q of RM.plates) if (q.target === tg) { p = q; break; }
+    if (!p) return;
+    const c = G.cam.pos, r = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+    if (st.any && !G.shooting.binoculars) {
+      L.note = 'Tagged in the scope: put the binoculars up with ' + keysOf(data()).bino + ', then tag a plate.';
+      return;
+    }
+    L.note = 'Tagged: the ' + p.dist + ' m plate, ' + off(r) + '.';
+    if (!st.plate || p.dist === st.plate) return;
+    L.note = 'That is the ' + p.dist + ' m plate, ' + off(r) + '. The ' + st.plate + ' m plate is ' + (st.plate < p.dist ? 'nearer, to its left' : 'farther, to its right') + ': its board reads ' + st.plate + '.';
+  }
+  function noteNone(e, G) {
+    const at = G.shooting.binoculars ? 'the middle of the binoculars' : 'the dot';
+    L.note = e && e.dist > 0
+      ? 'Nothing tagged: ' + at + ' is on ' + (e.what === 'ground' ? 'the ground' : 'something') + ', ' + off(e.dist) + '. Put it on the white plate itself, above its board.'
+      : 'Nothing tagged: nothing is under ' + at + '. Put it on the white plate itself, above its board.';
+  }
+  function noteOut(st) {
+    const k = keysOf(data());
+    L.note = st.any
+      ? k.tag + ' tags in the binoculars: put them up with ' + k.bino + ' first.'
+      : k.tag + ' tags in the scope: ' + (k.aimHold ? 'hold' : 'click') + ' the right button first.';
+  }
+
+  const RL = { line: '' };
+
+  const MARK = { x: 0, y: 0, on: false, dist: 0, angle: 0 };
+  const MARKS = [MARK];
+
+  const ST = { on: false, step: 0, of: OF, id: '', text: '', done: false, read: false, end: false, canSkip: false, first: false, shown: false, note: '' };
+
+  const T = {
+    OF, STEPS, END_TEXT, END_AGAIN, DONE_FOR, MIN_SHOW,
+    on: false,
+    _L: L,
+
+    due(save) {
+      const d = save === undefined ? data() : save;
+      if (!isPlain(d)) return false;
+      if (!(typeof d.v === 'number' && d.v >= 2)) return false;
+      return !(isPlain(d.training) && d.training.done === true);
+    },
+    markDone(save) {
+      const d = save === undefined ? data() : save;
+      if (!isPlain(d)) return false;
+      if (!isPlain(d.training)) d.training = { done: true }; else d.training.done = true;
+      if (CW.Save && d === CW.Save.data && typeof CW.Save.saveSoon === 'function') CW.Save.saveSoon();
+      return true;
+    },
+
+    start() {
+      const RM = CW.RangeMode, G = CW.Game;
+      if (!RM || !G || !G.world) return { ok: false, line: 'The game is not ready.' };
+      const first = T.due();
+      const r = RM.enter({ lesson: true });
+      if (!r || !r.ok) return r || { ok: false, line: '' };
+      T.on = true;
+      L.t = 0; L.index = 0; L.cardAt = 0; L.first = first; L.hit200 = false; L.textKey = -2;
+      resetCard();
+      emit('training:step', { step: 1, id: STEPS[0].id });
+      return { ok: true, line: r.line };
+    },
+    stop() {
+      if (!T.on) return false;
+      T.on = false;
+      L.shown = false;
+      return true;
+    },
+
+    step(dt) {
+      if (!T.on) return;
+      const G = CW.Game;
+      if (!G || !G.player || !G.shooting) return;
+      L.t += dt > 0 ? dt : 0;
+      const r = G.shooting.rifle;
+      if (r && !r.reloading && r.total() < ROUNDS_LOW) r.carried[r.kind] = (r.carried[r.kind] || 0) + ROUNDS - r.total();
+      const st = STEPS[L.index];
+      if (!st || st.read) {
+        if (!L.shown && G.state === 'play') { L.shown = true; G.pause('training'); }
+        return;
+      }
+      if (L.passedAt < 0) {
+        if (st.track) st.track(G, dt);
+        if (!L.met && st.check(G)) L.met = true;
+        if (L.met && L.t - L.cardAt >= MIN_SHOW) L.passedAt = L.t;
+      } else if (L.t - L.passedAt >= DONE_FOR) T._next();
+    },
+    _next() {
+      L.index++;
+      L.cardAt = L.t;
+      resetCard();
+      if (L.index >= STEPS.length) {
+        T.markDone();
+        emit('training:end', { first: L.first });
+        return;
+      }
+      const st = STEPS[L.index];
+      if (st.enter) st.enter(CW.Game);
+      emit('training:step', { step: L.index + 1, id: st.id });
+    },
+    read() {
+      if (!T.on || !L.shown) return false;
+      const st = STEPS[L.index];
+      if (!st || !st.read) return false;
+      T._next();
+      const G = CW.Game, nx = STEPS[L.index];
+      if (!nx || nx.read) { L.shown = true; return nx ? 'next' : 'end'; }
+      if (G.state === 'paused' && G.pauseReason === 'training') G.resume();
+      return 'read';
+    },
+    canSkip() { return T.on && L.hit200; },
+    skip() {
+      if (!T.canSkip()) return false;
+      T.markDone();
+      T.stop();
+      return true;
+    },
+    hold() { if (T.on && L.shown) { L.shown = false; return true; } return false; },
+
+    state(fresh) {
+      ST.on = T.on && !!(CW.RangeMode && CW.RangeMode.lesson);
+      const st = STEPS[L.index];
+      ST.step = L.index + 1; ST.of = OF;
+      ST.id = st ? st.id : 'end';
+      ST.end = !st;
+      ST.read = !!(st && st.read);
+      ST.done = !!st && !st.read && L.passedAt >= 0;
+      ST.canSkip = T.canSkip();
+      ST.first = L.first;
+      ST.shown = L.shown;
+      const key = ST.on ? L.index : -1;
+      if (fresh || key !== L.textKey) { L.textKey = key; ST.text = !ST.on ? '' : st ? T.text(L.index) : L.first ? END_TEXT : END_AGAIN; RL.line = ''; }
+      const G = CW.Game, r = G && G.shooting ? G.shooting.rifle : null;
+      const empty = !!(r && r.mag === 0 && !r.reloading && r.total() > 0);
+      if (empty && !RL.line) RL.line = keysOf(data()).reload + ' to reload.';
+      ST.note = !(ST.on && st && !st.read) ? '' : empty ? RL.line : L.note;
+      return ST;
+    },
+    text(i, save) {
+      const st = STEPS[i];
+      return st ? st.text(keysOf(save === undefined ? data() : save)) : '';
+    },
+    hud(st, project, v, w, h) {
+      const s = T.on ? STEPS[L.index] : null, p = s && s.plate ? plate(s.plate) : null;
+      if (!p || !v || !v.pos) return false;
+      const m = MARK, q = project(v, w, h, p.x, p.y, p.z);
+      m.dist = p.dist;
+      if (q.on && q.x > 24 && q.x < w - 24 && q.y > 24 && q.y < h - 24) { m.x = q.x; m.y = q.y; m.on = true; m.angle = 0; } else {
+        const dx = p.x - v.pos.x, dz = p.z - v.pos.z;
+        let a = Math.atan2(dx, -dz) - v.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+        m.x = w / 2 + Math.sin(a) * (w / 2 - 40); m.y = h / 2 - Math.cos(a) * (h / 2 - 40); m.on = false; m.angle = a;
+      }
+      st.markers = MARKS;
+      st.lensMarks = !!s.scopeMark;
+      return true;
+    },
+  };
+
+  if (CW.Events) {
+    CW.Events.on('range:shot', (e) => {
+      if (T.on && e && e.plate === 200) L.hit200 = true;
+      const st = T.on ? STEPS[L.index] : null; if (st && st.shot && L.passedAt < 0 && e) st.shot(e);
+    });
+    CW.Events.on('tag', (e) => {
+      const st = T.on ? STEPS[L.index] : null;
+      if (st && L.passedAt < 0 && e && (st.plate || st.any)) noteTag(st, e, CW.Game);
+      if (st && st.tag && L.passedAt < 0 && e) st.tag(e, CW.Game);
+    });
+    CW.Events.on('tag:none', (e) => { const st = T.on ? STEPS[L.index] : null; if (st && L.passedAt < 0 && (st.plate || st.any)) noteNone(e, CW.Game); });
+    CW.Events.on('tag:out', () => { const st = T.on ? STEPS[L.index] : null; if (st && L.passedAt < 0 && (st.plate || st.any)) noteOut(st); });
+    CW.Events.on('shot:fired', (e) => { const st = T.on ? STEPS[L.index] : null; if (st && st.fired && e) st.fired(e, CW.Game); });
+  }
+
+  CW.Training = T;
 })(window.CW = window.CW || {});
 ;
 (function (CW) {
@@ -10456,6 +10808,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     found: ['id'],
     alarm: [],
     alarmed: [],
+    miss: [],
+    empty: [],
     extracted: [],
     heroHit: [],
     civilianHurt: [],
@@ -11124,6 +11478,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       const S = run.stats;
       switch (kind) {
         case 'shot': S.shots++; break;
+        case 'miss': { const L = leaves('miss'); for (let k = 0; k < L.length; k++) latchLeaf(L[k]); break; }
+        case 'empty': { const L = leaves('empty'); for (let k = 0; k < L.length; k++) latchLeaf(L[k]); break; }
         case 'hit': {
           if (!p.bled) S.hits++;
           if (p.zone === 'head' && !p.bled) S.headShots++;
@@ -12373,9 +12729,11 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       { id: 'tip_binoculars', text: 'B for the binoculars. They read the distance to whatever is in the middle.', key: 'B', when: { on: 'start', delay: 10 }, unless: { on: 'objective', id: 'find_trawler' } },
       { id: 'tip_stance', text: 'C to crouch, Z to go prone. Low is quiet and hard to see.', key: 'C', when: { on: 'start', delay: 45 } },
       { id: 'tip_tag', text: 'Q tags what the binoculars or the scope are on.', key: 'Q', when: { on: 'objective', id: 'find_trawler', delay: 3 }, unless: { on: 'objective', id: 'confirm_cargo' } },
-      { id: 'tip_scope', text: 'Hold the right button for the scope. Its zero follows the range you tag or read; Up and Down change it.', key: 'Right button', levels: ['easy', 'normal'], when: { on: 'objective', id: 'confirm_cargo', delay: 8 }, unless: { on: 'eliminate', target: 'rusk' } },
-      { id: 'tip_scope_hard', text: 'Hold the right button for the scope. Up and Down set the zero to the range.', key: 'Right button', levels: ['hard'], when: { on: 'objective', id: 'confirm_cargo', delay: 8 }, unless: { on: 'eliminate', target: 'rusk' } },
-      { id: 'tip_breath', text: 'In the scope, hold Shift to hold your breath and steady the aim.', key: 'Shift', when: { on: 'objective', id: 'confirm_cargo', delay: 45 }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_scope', text: 'Hold the right button for the scope. Hold the dot on him: the zero follows the range. Then hold Shift.', key: 'Right button', levels: ['easy', 'normal'], when: { on: 'objective', id: 'eliminate_rusk', state: 'open' }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_scope_hard', text: 'Hold the right button for the scope. Up and Down set the zero to the range.', key: 'Right button', levels: ['hard'], when: { on: 'objective', id: 'eliminate_rusk', state: 'open' }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_breath', text: 'In the scope, hold Shift to hold your breath and steady the aim.', key: 'Shift', when: { on: 'objective', id: 'eliminate_rusk', state: 'open' }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_miss', text: 'Missed? Hold the dot on him so the zero follows, hold Shift, and aim off into the wind by the marks.', key: 'Shift', levels: ['easy', 'normal'], when: { on: 'miss' } },
+      { id: 'tip_reload', text: 'The magazine is empty: R to reload.', key: 'R', when: { on: 'empty' } },
       { id: 'tip_wind', text: 'Read the wind: the readout at the top right shows it where you stand; flags and smoke show it far off.', key: '', levels: ['easy', 'normal'], when: { on: 'objective', id: 'confirm_cargo', delay: 80 } },
       { id: 'tip_wind_hard', text: 'Read the wind: flags, smoke and the grass show which way and how hard it blows, near and far.', key: '', levels: ['hard'], when: { on: 'objective', id: 'confirm_cargo', delay: 80 } },
       { id: 'tip_masking', text: 'Loud sounds hide your shots: the fog horn, the bell, the trawler\'s engine.', key: '', when: { on: 'clock', at: 5 + 43 * H + 10 * S } },
@@ -16072,6 +16430,18 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     barge_hide: 'Hide among the crates', master_ledger: 'Take the master ledger', lamp_switch: 'Light the lamp', cold_room_door: 'Open the cold room',
     archive_drive: 'Take the archive drive', mor_key: 'Take his key', signal_station: 'Start the upload', substation: 'Cut the power', cell_door: 'Open the cells' };
 
+  const MISS = { shows: 8, shots: 10, short: 2 };
+  const LOOK_MAX = 2000;
+  const LOOK_OUT = { hit: false, dist: 0, x: 0, y: 0, z: 0, what: '', ref: null, zone: '', material: '' };
+  const STOPPED_BY = { earth: 'the ground', stone: 'stone', concrete: 'a wall', wood: 'wood', trunk: 'a tree', metal: 'metal', steel: 'metal', machine: 'metal', cardoor: 'a vehicle', glass: 'glass', canvas: 'canvas', water: 'the water', flesh: 'a body' };
+  const TRACKS = [];
+  for (let i = 0; i < 32; i++) TRACKS.push({ id: 0, on: false, shot: 0, d: 0, ox: 0, oy: 0, oz: 0, fx: 0, fy: 0, fz: 0, rx: 0, rz: 0, ux: 0, uy: 0, uz: 0, crossed: false, dx: 0, dy: 0, person: false, stopped: '', stoppedAt: 0, aimRef: null });
+  function missPart(v, up, down) {
+    const a = Math.abs(v);
+    if (a < 0.05) return '';
+    return (a < 9.95 ? a.toFixed(1) : String(Math.round(a))) + ' m ' + (v > 0 ? up : down);
+  }
+
   function emit(n, d) { if (CW.Events) CW.Events.emit(n, d); }
   function report(where, e) { if (CW.Debug) CW.Debug.report('mission ' + where, e); }
 
@@ -16080,6 +16450,7 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     radio: null, radioUntil: 0, tips: [], arrivals: [], fires: [], used: Object.create(null), lastHow: Object.create(null),
     useThing: '', useT: 0, things: [], byId: Object.create(null), lookPlaces: [], ended: false, ruskSent: null,
     tipQueue: [], tipNow: null, tipWait: 0, docQueue: [], docNow: null, notice: null, flight: null,
+    missLine: null, MISS,
     frame: { x: 0, y: 0, z: 0, looking: '', optic: '', lookDist: Infinity, alarmed: 0, nearestAlarmed: Infinity, generalAlarm: false },
 
     arenaOf(kind, world, EW) {
@@ -16205,6 +16576,9 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
         if (M.hooks && M.hooks.restore) { try { M.hooks.restore(o.from); } catch (e) { report('hooks restore', e); } }
       }
       if (o.flight && !o.from && def.flight && Array.isArray(def.flight.path) && def.flight.path.length > 1) M._flightStart();
+      M.missLine = null;
+      for (let i = 0; i < TRACKS.length; i++) { TRACKS[i].on = false; TRACKS[i].id = 0; }
+      if (S) S.stepHook = M._shotStep;
       M.on = true;
       emit('mission:start', { id, level: M.level });
       return true;
@@ -16212,8 +16586,10 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     stop() {
       M.on = false;
       M._lampKey = '';
+      M.missLine = null;
       if (CW.Game) {
         CW.Game.mission = 0; CW.Game.sunrise = null; CW.Game.sunset = null;
+        if (CW.Game.shooting && CW.Game.shooting.stepHook === M._shotStep) CW.Game.shooting.stepHook = null;
         if (CW.Game.drone && CW.Game.drone.flying) CW.Game.drone.land();
         CW.Game.kit = null; CW.Game.drone = null;
       }
@@ -16640,9 +17016,86 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       return 'Take it';
     },
 
-    onShotFired() { if (M.on && M.run) M.run.event('shot', {}); },
+    onShotFired(e) {
+      if (!M.on || !M.run) return;
+      M.run.event('shot', {});
+      M._trackShot(e);
+    },
+    _trackShot(e) {
+      const G = CW.Game, S = G && G.shooting, cam = G && G.cam;
+      if (!e || !e.scoped || !S || !cam || !cam.fwd) return;
+      const k = M._trackOf(e.id, true);
+      if (!k) return;
+      k.on = false;
+      let look = null;
+      try { look = S.look(cam, LOOK_MAX, LOOK_OUT); } catch (er) { report('shot line', er); return; }
+      if (!look || !look.hit || !(look.dist > 1)) return;
+      k.d = look.dist;
+      k.ox = cam.pos.x; k.oy = cam.pos.y; k.oz = cam.pos.z;
+      k.fx = cam.fwd.x; k.fy = cam.fwd.y; k.fz = cam.fwd.z;
+      const cy = Math.cos(cam.viewYaw), sy = Math.sin(cam.viewYaw);
+      k.rx = cy; k.rz = sy;
+      k.ux = -sy * k.fy; k.uy = sy * k.fx - cy * k.fz; k.uz = cy * k.fy;
+      k.crossed = false; k.dx = 0; k.dy = 0; k.person = false; k.stopped = ''; k.stoppedAt = 0;
+      k.aimRef = look.ref || null;
+      k.shot = M.run.stats.shots;
+      k.on = true;
+    },
+    _trackOf(id, fired) {
+      const S = CW.Game && CW.Game.shooting;
+      if (!S || !id) return null;
+      const B = S.bullets;
+      for (let i = 0; i < B.length; i++) {
+        if (B[i].id !== id) continue;
+        const k = TRACKS[B[i].slot];
+        if (!k) return null;
+        if (fired) { k.id = id; return k; }
+        return k.on && k.id === id ? k : null;
+      }
+      return null;
+    },
+    _shotStep(bl) {
+      const k = TRACKS[bl.slot];
+      if (!k || !k.on || k.id !== bl.id || k.crossed) return;
+      const b = bl.b;
+      const s0 = (b.px - k.ox) * k.fx + (b.py - k.oy) * k.fy + (b.pz - k.oz) * k.fz;
+      const s1 = (b.x - k.ox) * k.fx + (b.y - k.oy) * k.fy + (b.z - k.oz) * k.fz;
+      if (s0 >= k.d || s1 < k.d || s1 <= s0) return;
+      const u = (k.d - s0) / (s1 - s0);
+      const px = b.px + (b.x - b.px) * u - (k.ox + k.fx * k.d);
+      const py = b.py + (b.y - b.py) * u - (k.oy + k.fy * k.d);
+      const pz = b.pz + (b.z - b.pz) * u - (k.oz + k.fz * k.d);
+      k.dx = px * k.rx + pz * k.rz;
+      k.dy = px * k.ux + py * k.uy + pz * k.uz;
+      k.crossed = true;
+    },
+    onShotLanded(e) {
+      if (!M.on || !M.run || !e) return;
+      const S = CW.Game.shooting, r = S && S.rifle;
+      if (r && r.mag === 0 && !r.reloading && r.total() > 0 && S.hand() === 'rifle') M.run.event('empty', {});
+      const k = M._trackOf(e.id, false);
+      if (!k) return;
+      k.on = false;
+      if (k.person) return;
+      if (M.level !== 'hard') {
+        const text = M._missText(k);
+        if (text) M.missLine = { text, at: CW.Game.shooting ? CW.Game.shooting.time : 0, shot: k.shot };
+      }
+      M.run.event('miss', {});
+    },
+    _missText(k) {
+      if (k.crossed) {
+        const up = missPart(k.dy, 'high', 'low'), side = missPart(k.dx, 'right', 'left');
+        return up && side ? up + ', ' + side : up || side || 'where you aimed';
+      }
+      if (k.stopped && k.stoppedAt > 0 && k.d - k.stoppedAt > MISS.short) {
+        return 'short: ' + (STOPPED_BY[k.stopped] || 'something') + ' at ' + Math.round(k.stoppedAt) + ' m';
+      }
+      return '';
+    },
     onShotHit(e) {
       if (!M.on || !M.run || !e) return;
+      M._trackHit(e);
       const G = CW.Game, En = G.enemies;
       if (e.what === 'person' && e.ref && e.ref.data && En && e.ref.data.scene === En) {
         const rec = e.ref.data, q = En.S.people[rec.i];
@@ -16660,6 +17113,18 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
           if (!(M.hooks && M.hooks.thingOff && M.hooks.thingOff(th, e.result, e))) M.run.event('thing', { thing: th.id, state: e.result });
           if (th.power) M.powerOff(th.power);
         }
+      }
+    },
+    _trackHit(e) {
+      const k = M._trackOf(e.id, false);
+      if (!k) return;
+      if (e.what === 'person') { k.person = true; return; }
+      if (!e.passed && !k.stopped) { k.stopped = String(e.material || ''); k.stoppedAt = e.dist || 0; }
+      if (!k.crossed && k.aimRef && e.ref === k.aimRef) {
+        const px = e.x - (k.ox + k.fx * k.d), py = e.y - (k.oy + k.fy * k.d), pz = e.z - (k.oz + k.fz * k.d);
+        k.dx = px * k.rx + pz * k.rz;
+        k.dy = px * k.ux + py * k.uy + pz * k.uz;
+        k.crossed = true;
       }
     },
     powerOff(power) {
@@ -16989,13 +17454,15 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
         radio: M.radio ? M.radio.text : null, tips: M.tips.length, checkpoint: run.checkpoint, unseen: run.unseen, markers: M.markers([]).map((m) => m.id),
         usable: M.usable(), report: M.report ? { time: M.report.time, stars: M.report.stars, pay: M.report.pay.total, xp: M.report.xp.total } : null, failure: M.failure,
         flight: M.flight ? +M.flight.t.toFixed(2) : -1, tip: M.tipNow ? M.tipNow.id : '', tipsWaiting: M.tipQueue.length, doc: M.docNow ? M.docNow.id : '', notice: M.notice ? M.notice.text : '',
+        missLine: M.missLine ? M.missLine.text : '', missShot: M.missLine ? M.missLine.shot : 0,
         quickSavesLeft: run.quickSavesLeft, radioLog: run.radio.log.length };
     },
   };
 
   if (CW.Events) {
-    CW.Events.on('shot:fired', () => M.onShotFired());
+    CW.Events.on('shot:fired', (e) => M.onShotFired(e));
     CW.Events.on('shot:hit', (e) => M.onShotHit(e));
+    CW.Events.on('shot:landed', (e) => M.onShotLanded(e));
     CW.Events.on('people:life', (e) => M.onLife(e));
     CW.Events.on('people:action', (e) => M.onAction(e));
     CW.Events.on('people:body', (e) => M.onBody(e));
@@ -17959,12 +18426,15 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     const rec = CW.MissionSave ? CW.MissionSave.latest() : null;
     if (rec) return { kind: 'continue', id: rec.mission };
     const n = CW.Campaign.next(pr);
+    const played = isPlain(pr.missions) && Object.keys(pr.missions).some((k) => isPlain(pr.missions[k]) && pr.missions[k].done === true);
+    if (!played && CW.Training && CW.Training.due(data(save))) return { kind: 'training', id: n && inGame(n.id) ? n.id : '' };
     if (n && inGame(n.id)) return { kind: 'briefing', id: n.id };
     return { kind: 'missions', id: '' };
   }
   function playLine(save) {
     const a = playAction(save);
     if (a.kind === 'continue') return continueLine();
+    if (a.kind === 'training') return 'Next: Training';
     if (a.kind === 'briefing') return 'Next: ' + CW.Campaign.get(a.id).name;
     return 'Missions';
   }
@@ -19449,7 +19919,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       return { id: e.rifle, rifle: e.rifle, name: def.name, line: trialLine(def) + (same ? '' : ', at least ' + e.minHits + ' hit'),
         best: e.best ? 'Best ' + e.best : e.done ? 'Passed' : 'Not passed yet', done: e.done, open: e.open, needs: e.needs, stance: def.stance };
     });
-    return { practice: { wind: on, line, loadoutLine, windLine }, legend, trials };
+    const training = { line: 'Training: the guided lesson, about 8 minutes.' };
+    return { training, practice: { wind: on, line, loadoutLine, windLine }, legend, trials };
   }
   const CAMS = ['often', 'sometimes', 'targets', 'off'];
   function rangeOptions(save, o) {
@@ -19544,6 +20015,17 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
     if (CW.Input && typeof CW.Input.useKeys === 'function' && isPlain(save) && isPlain(save.settings)) CW.Input.useKeys(save.settings.keys);
   }
 
+  function autoRow(save, row) {
+    const LL = CW.LookLevels;
+    if (!LL || typeof LL.autoText !== 'function') return row;
+    const s = isPlain(save) && isPlain(save.settings) ? save.settings : null;
+    const a = LL.autoText(s ? s.autoPick : null, !!(CW.R3D && CW.R3D.software));
+    row.values = row.values.map((x) => (x.id === 'auto' ? { id: x.id, name: a.name } : x));
+    row.line = a.line;
+    if (row.value === 'auto') row.text = a.name;
+    return row;
+  }
+
   function valueText(path, v) {
     const f = ST().field(path);
     if (!f) return path === 'hero.name' ? String(v) : '';
@@ -19560,7 +20042,8 @@ window.CW.BUILD = "1.0.0-79031664fe269912";
       for (const f of S.FIELDS) {
         if (f.group !== group) continue;
         const v = S.get(save, f.path);
-        out.push({ path: f.path, kind: f.kind, label: f.label, line: f.line, min: f.min, max: f.max, step: f.step, values: f.values, value: v, text: valueText(f.path, v) });
+        const row = { path: f.path, kind: f.kind, label: f.label, line: f.line, min: f.min, max: f.max, step: f.step, values: f.values, value: v, text: valueText(f.path, v) };
+        out.push(f.path === 'graphics' ? autoRow(save, row) : row);
       }
       if (group === 'game') {
         const n = heroName(save);
@@ -23602,13 +24085,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function (CW) {
   'use strict';
   const POOL = 16, TRAIL = 64, STREAKS = 40;
+  const GROW_MRAD = 0.008;
+  const FAR_FROM = 500, FAR_TO = 600;
   const KINDS = {
-    dust: { color: 0xb09a78, size0: 0.25, size1: 1.6, life: 1.4, opacity: 0.75, rise: 0.5 },
-    chips: { color: 0x9c968c, size0: 0.15, size1: 0.9, life: 0.9, opacity: 0.7, rise: 0.2 },
+    dust: { color: 0xe4d6b8, size0: 0.25, size1: 1.6, life: 1.4, opacity: 0.75, rise: 0.5, grow: true, hold: 0.6, dims: true, far: 0.010 },
+    chips: { color: 0x9c968c, size0: 0.15, size1: 0.9, life: 0.9, opacity: 0.7, rise: 0.2, grow: true },
     puff: { color: 0x2b2826, size0: 0.2, size1: 0.6, life: 0.8, opacity: 0.85, rise: 0.15 },
     haze: { color: 0xb8a88c, size0: 0.3, size1: 1.1, life: 1.0, opacity: 0.35, rise: 0.25 },
     spark: { color: 0xfff1c4, size0: 0.25, size1: 0.05, life: 0.14, opacity: 1.0, rise: 0 },
-    splash: { color: 0xe8f0f4, size0: 0.2, size1: 1.4, life: 1.0, opacity: 0.8, rise: 0.8 },
+    splash: { color: 0xe8f0f4, size0: 0.2, size1: 1.4, life: 1.0, opacity: 0.8, rise: 0.8, grow: true },
   };
   const BY_MATERIAL = { earth: 'dust', stone: 'chips', concrete: 'chips', wood: 'chips', trunk: 'chips', metal: 'spark', steel: 'spark', machine: 'spark', cardoor: 'spark', glass: 'chips', canvas: 'dust', water: 'splash', flesh: 'puff' };
   function ptc(P, n, k, c) {
@@ -23698,7 +24183,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       for (let i = 0; i < SV.fx.length; i++) { const a = SV.fx[i]; if (!a.on) { f = a; break; } if (!oldest || a.t0 < oldest.t0) oldest = a; }
       if (!f) f = oldest;
       f.on = true; f.kind = kind; f.t0 = t0; f.x = x; f.y = y; f.z = z;
-      f.sprite.material.color.setHex(kind.color);
+      const m = f.sprite.material;
+      m.color.setHex(kind.color);
       f.sprite.visible = true;
     },
     ringDX: 0, ringDY: 0, ringDZ: -1,
@@ -23708,16 +24194,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const S = game.shooting;
       if (!S) return;
       const now = S.time;
+      const eye = cam && cam.position ? cam.position : null;
+      const light = game.sky && game.sky.night > 0 ? 1 - 0.8 * game.sky.night : 1;
       for (let i = 0; i < SV.fx.length; i++) {
         const f = SV.fx[i];
         if (!f.on) continue;
         const u = (now - f.t0) / f.kind.life;
         if (u >= 1 || u < 0) { f.on = false; f.sprite.visible = false; continue; }
         const e = 1 - (1 - u) * (1 - u);
-        const s = f.kind.size0 + (f.kind.size1 - f.kind.size0) * e;
+        let big = f.kind.size1;
+        if (f.kind.grow && eye) {
+          const dx = f.x - eye.x, dy = f.y - eye.y, dz = f.z - eye.z;
+          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const mrad = f.kind.far && d > FAR_FROM ? GROW_MRAD + (f.kind.far - GROW_MRAD) * Math.min(1, (d - FAR_FROM) / (FAR_TO - FAR_FROM)) : GROW_MRAD;
+          const far = d * mrad;
+          if (far > big) big = far;
+        }
+        const s = f.kind.size0 + (big - f.kind.size0) * e;
         f.sprite.scale.set(s, s * (f.kind === KINDS.splash ? 1.6 : 1), 1);
         f.sprite.position.set(f.x, f.y + f.kind.rise * e + (f.kind === KINDS.splash ? s * 0.4 : 0), f.z);
-        f.sprite.material.opacity = f.kind.opacity * (1 - u) * (1 - u * 0.3);
+        if (f.kind.hold) {
+          const fade = u < f.kind.hold ? 1 : (1 - u) / (1 - f.kind.hold);
+          f.sprite.material.opacity = f.kind.opacity * fade * fade;
+        } else f.sprite.material.opacity = f.kind.opacity * (1 - u) * (1 - u * 0.3);
+        if (f.kind.dims) { f.sprite.material.color.setHex(f.kind.color); f.sprite.material.color.multiplyScalar(light); }
       }
       if (SV.ringT >= 0) {
         const u = (now - SV.ringT) / 0.35;
@@ -23839,7 +24339,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     return s;
   }
   const fmtM = (n) => (n >= 1000 ? Math.floor(n / 1000) + ',' + String(n % 1000).padStart(3, '0') : String(n)) + ' m';
-  const zeroText = (z) => txt('zero', z, (v) => 'Zero ' + fmtM(v));
+  const ZERO_WORD = { ranged: ', ranged', tagged: ', tagged', hand: ', by hand' };
+  const zeroText = (z, from) => txt('zero' + (ZERO_WORD[from] ? from : ''), z, (v) => 'Zero ' + fmtM(v) + (ZERO_WORD[from] || ''));
   const rangeText = (r) => txt('range', r, (v) => 'Range ' + fmtM(v));
   const metresText = (r) => txt('m', r, (v) => fmtM(v));
   const zoomText = (z) => txt('zoom', z, (v) => v + '\u00d7');
@@ -23886,14 +24387,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       if (CW.RangeMode && CW.RangeMode.on) HS.range(ctx, w, h, game, S);
     },
 
+    missLine(game, S) {
+      const MG = CW.MissionGame;
+      if (!game.mission || !MG || !MG.on || !MG.missLine || S.level === 'hard') return '';
+      const ml = MG.missLine, lim = MG.MISS ? MG.MISS.shows : 8, cap = MG.MISS ? MG.MISS.shots : 10;
+      return S.time - ml.at < lim && ml.shot <= cap ? ml.text : '';
+    },
     range(ctx, w, h, game, S) {
       const RM = CW.RangeMode, k = HS.k, cx = w / 2, T = RM.trialRun;
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 0;
       let y = 96 * k;
       if (!T) {
-        ctx.fillStyle = INK; ctx.font = HS.font(18, 700);
-        HS.ink(ctx, RM.wind ? 'Free practice \u2013 the wind on: 6 m/s from the left' : 'Free practice \u2013 the wind off', cx, y);
+        if (!RM.lesson) {
+          ctx.fillStyle = INK; ctx.font = HS.font(18, 700);
+          HS.ink(ctx, RM.wind ? 'Free practice \u2013 the wind on: 6 m/s from the left' : 'Free practice \u2013 the wind off', cx, y);
+        }
       } else {
         ctx.fillStyle = BRASS; ctx.font = HS.font(18, 700);
         HS.ink(ctx, txt('trial', T.id, () => T.def.name + ' trial \u2013 ' + T.def.plates.length + ' plates in ' + T.def.time + ' s'), cx, y);
@@ -23998,7 +24507,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ctx.fillText(zoomText(game.cam.zoom | 0), right, y0);
       ctx.font = HS.font(17, 600);
       let y = y0 + lh * 1.3;
-      ctx.fillText(zeroText(S.zero), right, y); y += lh;
+      ctx.fillText(zeroText(S.zero, lvl.autoZero ? S.zeroFrom : ''), right, y); y += lh;
       if (CW.Scope.showsRange(S.level, 'scope')) {
         ctx.fillStyle = S.reading.ok ? INK : DIM;
         ctx.fillText(S.reading.ok ? rangeText(Math.round(S.reading.dist)) : 'Range \u2013', right, y); y += lh;
@@ -24008,6 +24517,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ctx.fillText(CW.Weapons.ROUNDS[r.kind] ? CW.Weapons.ROUNDS[r.kind].name : r.kind, right, y); y += lh;
       ctx.fillStyle = r.mag === 0 ? WARN : INK;
       ctx.fillText(roundsText(r.mag, r.total() - r.mag), right, y);
+      const ml = HS.missLine(game, S);
+      if (ml) { y += lh; ctx.fillStyle = BRASS; ctx.font = HS.font(16, 700); ctx.fillText(ml, right, y); }
       ctx.textAlign = 'right';
       const bw = 150 * k, bh = 8 * k;
       y = y0;
@@ -24802,7 +25313,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       budgets: { triangles: 6.0e6, draws: 500, programs: 80, mapBytes: 576 * MB, targetBytes: 512 * MB, textureBytes: 1088 * MB },
     },
     high: {
-      name: 'high', index: 2, prCap: 1.5, prFixed: 0,
+      name: 'high', index: 2, prCap: 1.5, prFixed: 0, prBuffer: [2560, 1660],
       shadows: { cascades: 3, sizes: [2048, 2048, 1024], far: 600, search: 10, taps: 12, rotate: true, spotSize: 512 },
       ao: { on: true, scale: 0.5, dirs: 3, steps: 5, radius: 1.4, blur: true },
       volume: { on: true, scale: 0.25, steps: 32, beamSteps: 16, march: 360 },
@@ -24851,14 +25362,47 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const LookLevels = {
     names, LEVELS, MB,
     get(name) { return LEVELS[name] || LEVELS.high; },
-    pixelRatio(name, dpr) {
+    pixelRatio(name, dpr, cssW, cssH) {
       const L = LookLevels.get(name);
       const d = dpr > 0 ? dpr : 1;
-      return L.prFixed ? L.prFixed : Math.min(d, L.prCap);
+      if (L.prFixed) return L.prFixed;
+      let pr = Math.min(d, L.prCap);
+      if (L.prBuffer && cssW > 0 && cssH > 0) pr = Math.min(pr, L.prBuffer[0] / cssW, L.prBuffer[1] / cssH);
+      return pr;
     },
-    fromSave(graphics, software) {
+    fromSave(graphics, software, pick) {
       if (graphics === 'ultra' || graphics === 'high' || graphics === 'medium' || graphics === 'low') return graphics;
+      const p = LookLevels.pickOf(pick);
+      if (p) return p.level;
       return software ? 'low' : 'high';
+    },
+    AUTO_MS: 20,
+    AUTO_LEVELS: ['high', 'medium', 'low'],
+    pickOf(p) {
+      if (!p || typeof p !== 'object' || Array.isArray(p) || LookLevels.AUTO_LEVELS.indexOf(p.level) < 0) return null;
+      const ms = p.ms && typeof p.ms === 'object' ? p.ms : null;
+      const ok = (v) => typeof v === 'number' && isFinite(v) && v > 0 && v < 1e5;
+      if (!ms || !ok(ms.high)) return null;
+      if (p.level !== 'high' && !ok(ms.medium) && p.level !== 'low') return null;
+      return p;
+    },
+    autoNext(level, ms) {
+      if (!(ms > LookLevels.AUTO_MS)) return '';
+      return level === 'high' ? 'medium' : level === 'medium' ? 'low' : '';
+    },
+    autoText(pick, software) {
+      const p = LookLevels.pickOf(pick);
+      const Name = (l) => l.charAt(0).toUpperCase() + l.slice(1);
+      const f = (v) => (+v).toFixed(1);
+      if (!p) {
+        if (software) return { name: 'Auto (Low)', line: 'Auto is Low here: this browser draws without a graphics card.' };
+        return { name: 'Auto (High)', line: 'Not measured yet: High. Auto times 3 seconds on the first screen and keeps High at 20 ms a frame or less, else Medium, else Low.' };
+      }
+      const L = Name(p.level);
+      if (p.level === 'high') return { name: 'Auto (High)', line: 'Measured here: High ' + f(p.ms.high) + ' ms a frame (20 ms or less keeps it).' };
+      const parts = ['High ' + f(p.ms.high) + ' ms'];
+      if (typeof p.ms.medium === 'number' && isFinite(p.ms.medium)) parts.push('Medium ' + f(p.ms.medium) + ' ms');
+      return { name: 'Auto (' + L + ')', line: 'Measured here: ' + parts.join(', ') + ' a frame: ' + L + '.' };
     },
     texSize(name, group) { const t = LookLevels.get(name).tex; return t[group] !== undefined ? t[group] : 0; },
   };
@@ -24993,6 +25537,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return { mapBytes, targetBytes, textures, list };
     },
     reset() { book.clear(); },
+    fpsLine(fps, ms) {
+      let line = Math.round(+fps || 0) + ' fps \u00b7 ' + (+ms || 0).toFixed(1) + ' ms';
+      const V = CW.View && CW.View.info, R = CW.R3D && CW.R3D.gl;
+      if (V && typeof V.calls === 'number') line += ' \u00b7 ' + V.calls + ' draws';
+      if (R && R.info && R.info.programs) line += ' \u00b7 ' + R.info.programs.length + ' programs';
+      return line;
+    },
   };
 
   CW.LookStats = LookStats;
@@ -27856,7 +28407,7 @@ void main() {
       if (L.name === F.levelName && F.post) return;
       F.teardown();
       F.levelName = L.name; F.level = L;
-      F.pr = CW.LookLevels.pixelRatio(L.name, F.dpr);
+      F.pr = CW.LookLevels.pixelRatio(L.name, F.dpr, F.cssW, F.cssH);
       F.build();
       CW.LookLit.relevel();
     };
@@ -27998,7 +28549,7 @@ void main() {
         set(P.mDof); set(P.mFinal);
         fu.uUseDof.value = 1;
         F.dofOn = true;
-      } else { fu.uUseDof.value = 0; F.dofOn = false; P.dropDof(); }
+      } else { fu.uUseDof.value = 0; F.dofOn = false; }
     };
 
     F.addWater = function (mesh) { if (!mesh) return; setLayers(mesh, 1); if (!F.water.includes(mesh)) F.water.push(mesh); };
@@ -28316,7 +28867,7 @@ void main() {
     F.dispose = function () { F.teardown(); if (F.group.parent) F.group.parent.remove(F.group); };
 
     F.dpr = opts.dpr || (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-    F.pr = opts.pr || CW.LookLevels.pixelRatio(F.levelName, F.dpr);
+    F.pr = opts.pr || CW.LookLevels.pixelRatio(F.levelName, F.dpr, F.cssW, F.cssH);
     F.build();
     return F;
   }
@@ -47084,6 +47635,7 @@ void main() {
     modelCache.delete(name);
     release(name);
     files.delete(name);
+    uncount(name);
   }
   async function loadLand(level, land, opts, onProgress) {
     const out = { ok: false, land, loaded: [], missing: [], bytes: 0, packs: [] };
@@ -47125,6 +47677,7 @@ void main() {
     return Object.assign({}, e, { name: real, size: f ? f.size : null, width: f ? f.width : null, height: f ? f.height : null, tint: a ? a.tint : null });
   }
   function count(name, tex, bytes) { try { if (CW.LookStats && CW.LookStats.map) CW.LookStats.map(name, tex, bytes); } catch (e) { report('stats', e); } }
+  function uncount(name) { try { if (CW.LookStats && CW.LookStats.drop) CW.LookStats.drop(name); } catch (e) { report('stats', e); } }
   function texture(name, opts) {
     try {
       opts = opts || {};
@@ -47304,7 +47857,7 @@ void main() {
   }
   function unload() {
     for (const T of texCache.values()) { try { if (T && T.dispose) T.dispose(); } catch (e) { report('unload texture', e); } }
-    for (const n of Array.from(files.keys())) release(n);
+    for (const n of Array.from(files.keys())) { release(n); uncount(n); }
     files.clear(); texCache.clear(); modelCache.clear();
     st.packs = []; st.failed = []; st.bytes = 0; st.decodedBytes = 0; st.level = null;
     landSt.names.clear(); landSt.land = null; landSt.level = null;
@@ -72744,6 +73297,13 @@ void main() {
     }
   }
 
+  const ZERO_WORD = { ranged: ', ranged', tagged: ', tagged', hand: ', by hand' };
+  const ZERO_KEY = { ranged: 1, tagged: 2, hand: 3 };
+  const mkZeroValue = (n, P, word) => P.S.metres(n >> 2) + word;
+  function zeroValue(P, zero, from) {
+    const w = ZERO_WORD[from], z = Math.round(zero);
+    return w ? P.memo('zf', z * 4 + ZERO_KEY[from], mkZeroValue, P, w) : P.S.metres(z);
+  }
   function readouts(g, w, h, k, dpr, sc, cx, cy, r, a) {
     const P = CW.LookHUDParts, C = P.C, T = P.TYPE, S = P.S;
     const xl = cx - r - 46 * k, xr = cx + r + 46 * k;
@@ -72754,7 +73314,7 @@ void main() {
     P.noShade(g);
     g.fillStyle = C.faint; g.fillRect(xl - 96 * k, cy - 12 * k, 96 * k, Math.max(1, 0.9 * k));
     P.shade(g, k, dpr);
-    if (typeof sc.zero === 'number') P.pair(g, 'Zero', S.metres(sc.zero), xl, cy + 16 * k, T.value * k, 'right');
+    if (typeof sc.zero === 'number') P.pair(g, 'Zero', zeroValue(P, sc.zero, sc.zeroFrom), xl, cy + 16 * k, T.value * k, 'right');
     if (sc.rangeShow !== false) {
       P.pair(g, 'Range', typeof sc.range === 'number' ? S.metres(sc.range) : '\u2013', xl, cy + 44 * k, T.value * k, 'right');
     }
@@ -73366,6 +73926,15 @@ void main() {
     if (R.line) P.text(g, R.line, w / 2, lens ? underGlass(h) + T.value * k * 0.36 : h - (scoped ? 34 : 104) * k, T.value * k, 500, R.lineHit ? C.amber : C.ink, 'center');
     P.noShade(g);
   }
+  function missLine(g, st, w, h, k, dpr) {
+    const P = CW.LookHUDParts, C = P.C, T = P.TYPE;
+    const L = CW.LookScope.lens(w, h, st.a === undefined ? 1 : st.a);
+    const sc = st.scope || EMPTY, mt = sc.meter;
+    const y = L.cy + (mt && mt.title ? 158 : 84) * k;
+    P.shade(g, k, dpr);
+    P.text(g, st.miss, L.cx - L.r - 46 * k, y, T.small * k, 500, C.amber, 'right');
+    P.noShade(g);
+  }
 
   const FX = { kind: 'free', lens: null, circles: null, dof: null, edgeBlur: 0, edgeCentre: null, keep: null, cool: 0, grain: null, tint: 0, night: false, nv: false, track: null };
   function viewFx(st, cssW, cssH) {
@@ -73404,7 +73973,8 @@ void main() {
     health: 1, stance: 'stand', noise: 0, noiseLabel: null,
     weapon: { name: '', mag: 0, carried: 0, round: '', cycle: 1, kind: 'rifle' }, arm: null, spot: null, sense: [], gadget: null, meter: null, drone: null, radio: null, dot: true, tags: [], tagN: 0,
     marks: null, meters: null, hits: null, alert: null, hands: null, masked: null, bracket: null,
-    scope: { zoom: 6, fovY: 0, zero: 100, range: null, rangeShow: true, breath: 1, holding: false, locked: false, heart: 60, beat: 0, windAngle: 0, windSpeed: 0, windShow: true, rest: false, round: '', bolt: 1, mag: 0, carried: 0, night: false, nv: false, mark: null, meter: null },
+    miss: null,
+    scope: { zoom: 6, fovY: 0, zero: 100, zeroFrom: '', range: null, rangeShow: true, breath: 1, holding: false, locked: false, heart: 60, beat: 0, windAngle: 0, windSpeed: 0, windShow: true, rest: false, round: '', bolt: 1, mag: 0, carried: 0, night: false, nv: false, mark: null, meter: null },
     binoculars: { zoom: 4, fovY: 0, range: null, heading: 0, spot: '' },
     bullet: { phase: '', fx: null, dist: 0 },
     range: null,
@@ -73428,8 +73998,10 @@ void main() {
   function fromRange(game, S) {
     const RM = CW.RangeMode, R = RANGE, Tr = RM.trialRun, P = CW.LookHUDParts;
     R.accent = false; R.count = null; R.clock = ''; R.clockWarn = false; R.sub = ''; R.result = ''; R.resultOk = false; R.resultSub = ''; R.line = ''; R.lineHit = false;
-    if (!Tr) { R.title = 'Free practice'; R.sub = RM.wind ? 'Wind on \u2013 read it on the dial' : 'Wind off'; }
-    else {
+    if (!Tr) {
+      if (RM.lesson) { R.title = ''; R.sub = ''; }
+      else { R.title = 'Free practice'; R.sub = RM.wind ? 'Wind on \u2013 read it on the dial' : 'Wind off'; }
+    } else {
       R.accent = true;
       R.title = once('trial', Tr.id, mkTrial, Tr);
       if (Tr.state === 'count') R.count = Math.max(1, Math.ceil(Tr.count));
@@ -73486,7 +74058,7 @@ void main() {
   }
   function fromGame(game) {
     const st = GS;
-    st.range = null; st.blink = 0; st.objectives.length = 0; st.gadget = null; st.radio = null; st.meter = null; st.drone = null;
+    st.range = null; st.blink = 0; st.objectives.length = 0; st.gadget = null; st.radio = null; st.meter = null; st.drone = null; st.miss = null;
     const v = game && game.view, S = game && game.shooting;
     if (!game || !game.world || !v || game.state !== 'play' || !S) { st.mode = 'none'; st.tags.length = 0; noPeople(st); return st; }
     st.t = S.time;
@@ -73506,8 +74078,9 @@ void main() {
     const lvl = CW.Difficulty.get(S.level), r = S.rifle, W = CW.Weapons, p = game.player, cam = game.cam;
     st.wind.angle = S.readout.arrow / D; st.wind.speed = S.readout.speed; st.wind.show = !!lvl.windReadout;
     st.clock = null;
-    st.markers = null;
+    st.markers = null; st.lensMarks = false;
     if (game.mission && CW.MissionGame && CW.MissionGame.on) { try { CW.MissionGame.hud(st, project, v, w, h); } catch (e) { if (CW.Debug) CW.Debug.report('hud mission', e); } }
+    else if (CW.Training && CW.Training.on && CW.RangeMode && CW.RangeMode.lesson && CW.Training.hud) { try { CW.Training.hud(st, project, v, w, h); } catch (e) { if (CW.Debug) CW.Debug.report('hud training', e); } }
     st.heading = ((v.yaw / D) % 360 + 360) % 360;
     const hero = game.hero;
     st.health = hero && hero.max ? clamp01(hero.health / hero.max) : 1;
@@ -73585,6 +74158,7 @@ void main() {
     sc.zoom = cam ? cam.zoom | 0 : 6;
     sc.fovY = st.mode === 'scope' ? v.fovY : 0;
     sc.zero = S.zero;
+    sc.zeroFrom = lvl.autoZero ? S.zeroFrom || '' : '';
     sc.rangeShow = CW.Scope.showsRange(S.level, 'scope');
     sc.range = S.reading.ok ? Math.round(S.reading.dist) : null;
     sc.breath = S.aim.breath; sc.holding = S.aim.holding; sc.locked = !!S.aim.locked;
@@ -73608,6 +74182,11 @@ void main() {
     b.range = S.reading.ok ? Math.round(S.reading.dist) : null;
     b.heading = st.heading;
     if (CW.RangeMode && CW.RangeMode.on) st.range = fromRange(game, S);
+    const MG = CW.MissionGame;
+    if (st.mode === 'scope' && game.mission && MG && MG.on && MG.missLine && S.level !== 'hard') {
+      const ml = MG.missLine, lim = MG.MISS ? MG.MISS.shows : 8, cap = MG.MISS ? MG.MISS.shots : 10;
+      if (S.time - ml.at < lim && ml.shot <= cap) st.miss = ml.text;
+    }
     return st;
   }
 
@@ -73666,8 +74245,10 @@ void main() {
           worldMarks(g, st, k, true);
           g.restore();
         }
+        if (st.lensMarks && st.markers) markers(g, st, w, h, k, dpr);
         rings(g, st, w, h, k);
         lines(g, st, w, h, k, dpr, 32 * k, true);
+        if (st.miss && st.mode === 'scope') missLine(g, st, w, h, k, dpr);
         if (st.health < 0.35) P.lowHealth(g, w, h, st.health, st.t || 0);
       }
       if (st.range) rangeLines(g, st, w, h, k, dpr, st.mode === 'scope' || st.mode === 'binoculars');
@@ -75198,16 +75779,21 @@ void main() {
     adopted: { targets: null, shots: null }, _waiters: [], downAt: -1,
     holding: false,
     loading: { on: false, land: '', name: '', sub: '', base: 0, wanted: 0, planned: false, frac: 0, shown: 0, t0: 0, frames: 0, last: null },
+    auto: { phase: '', trial: '', force: false, t0: 0, last: 0, times: [], ms: {}, promise: null, resolve: null, stopped: '', hooked: false, blurred: false },
+    warm: null,
 
     wanted() {
       if (G.override) return G.override;
       if (CW.Debug && CW.Debug.quality) return CW.Debug.quality;
-      const g = CW.Save && CW.Save.data && CW.Save.data.settings ? CW.Save.data.settings.graphics : 'auto';
-      return CW.LookLevels.fromSave(g, !!(CW.R3D && CW.R3D.software));
+      const s = CW.Save && CW.Save.data && CW.Save.data.settings ? CW.Save.data.settings : null;
+      const g = s ? s.graphics : 'auto';
+      if (g === 'auto' && G.auto.trial && CW.Game && CW.Game.state === 'title') return G.auto.trial;
+      return CW.LookLevels.fromSave(g, !!(CW.R3D && CW.R3D.software), s ? s.autoPick : null);
     },
     pixelRatio() {
       const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-      const pr = CW.LookLevels.pixelRatio(G.level, dpr);
+      const w = (typeof window !== 'undefined' && window.innerWidth) || 0, h = (typeof window !== 'undefined' && window.innerHeight) || 0;
+      const pr = CW.LookLevels.pixelRatio(G.level, dpr, w, h);
       return CW.R3D && CW.R3D.software && !(CW.Debug && CW.Debug.hq) ? Math.min(1, pr) : pr;
     },
 
@@ -75320,6 +75906,143 @@ void main() {
       }
       G.parts = []; G.wx = null; G.bv = null; G.hero = null; G.heroPart = null; G.rangePart = null;
       G.adopted.targets = null; G.adopted.shots = null;
+      if (G.warmKeep) { for (const m of G.warmKeep) { try { m.dispose(); } catch (e) { report('dispose warm', e); } } G.warmKeep = null; }
+    },
+
+    async warmUp(gen, scene, camera) {
+      const R = CW.R3D && CW.R3D.gl, F = G.F;
+      if (!R || !F || !F.post) return null;
+      const lost = () => !!(CW.R3D.lost || (CW.R3D.contextLost && CW.R3D.contextLost()));
+      if (lost()) return null;
+      const t0 = now(), progs = () => (R.info && R.info.programs ? R.info.programs.length : 0), p0 = progs();
+      const W = { level: G.level, land: G.land || '', programs: 0, maps: 0, mapMB: 0, skipped: 0, capped: false, frameMs: 0, ms: 0 };
+      const pause = () => new Promise((res) => setTimeout(res, 0));
+      const prev = R.getRenderTarget();
+      try {
+        try { G.warmPasses(R, F); } catch (e) { report('warm passes', e); }
+        if (F.post.targets.scene) R.setRenderTarget(F.post.targets.scene);
+        try { G.warmShadows(R, scene, camera); } catch (e) { report('warm shadows', e); }
+        try { G.warmVariants(R, scene, camera); } catch (e) { report('warm variants', e); }
+        try { G.warmPmrem(R); } catch (e) { report('warm sky light', e); }
+      } finally { R.setRenderTarget(prev); }
+      W.programs = progs() - p0;
+      G.loadAt(0.95);
+      await pause();
+      if (gen !== G.gen || lost()) return null;
+      const budget = CW.LookLevels.get(G.level).budgets.mapBytes;
+      const list = Array.from(G.warmTextures(scene, R));
+      let onCard = 0;
+      const todo = [];
+      const closed = (t) => { const im = t.image; return !im || (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap && !(im.width > 0 && im.height > 0)); };
+      for (const t of list) {
+        const b = CW.LookStats.textureBytes(t), pr = R.properties.get(t);
+        if (pr && pr.__webglInit && (t.version === 0 || pr.__version === t.version)) { onCard += b; continue; }
+        if (t.version > 0 && !closed(t)) todo.push([t, b]);
+      }
+      let t1 = now();
+      for (let i = 0; i < todo.length; i++) {
+        const [t, b] = todo[i];
+        if (onCard + b > budget) { W.skipped++; W.capped = true; continue; }
+        try { R.initTexture(t); onCard += b; W.maps++; W.mapMB += b / 1048576; } catch (e) { report('warm map ' + (t.name || ''), e); }
+        if (now() - t1 > 12) {
+          G.loadAt(0.95 + 0.04 * (i + 1) / todo.length);
+          await pause();
+          if (gen !== G.gen || lost()) return null;
+          t1 = now();
+        }
+      }
+      G.loadAt(0.99);
+      await pause();
+      if (gen !== G.gen || lost()) return null;
+      const tf = now();
+      try { F.render(scene, camera, 0); } catch (e) { report('warm frame', e); }
+      W.frameMs = Math.round(now() - tf);
+      W.programs = progs() - p0;
+      W.mapMB = Math.round(W.mapMB * 10) / 10;
+      W.ms = Math.round(now() - t0);
+      G.warm = W;
+      return W;
+    },
+    warmStats() { return G.warm ? Object.assign({}, G.warm) : null; },
+    warmTextures(scene, R) {
+      const out = new Set();
+      const add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture) out.add(t); };
+      const fromU = (u) => { if (!u) return; for (const k in u) { const v = u[k] && u[k].value; if (v && v.isTexture) add(v); else if (Array.isArray(v)) for (const x of v) if (x && x.isTexture) add(x); } };
+      const mat = (m) => {
+        if (!m) return;
+        for (const k in m) { const v = m[k]; if (v && v.isTexture) add(v); }
+        fromU(m.uniforms);
+        if (R && R.properties) { const p = R.properties.get(m); if (p && p.uniforms) fromU(p.uniforms); }
+      };
+      const S = CW.LookStats;
+      if (S && S.totals && S.entry) for (const e of S.totals().list) if (e.kind === 'map') { const en = S.entry(e.name); if (en && en.ref) add(en.ref); }
+      scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) mat(m); mat(o.customDepthMaterial); mat(o.customDistanceMaterial); });
+      if (scene.environment) add(scene.environment);
+      fromU(CW.LookU);
+      const P = G.F && G.F.post;
+      if (P && P.mats) for (const k of Object.keys(P.mats)) mat(P.mats[k]);
+      return out;
+    },
+    warmPasses(R, F) {
+      const P = F.post;
+      if (!P || !P.mats || !P.quad) return;
+      if (F.level.dof && F.level.dof.on && P.ensureDof) P.ensureDof();
+      const q = P.quad, m0 = q.material, rt = P.targets.aux || P.targets.scene;
+      try {
+        for (const k of Object.keys(P.mats)) {
+          q.material = P.mats[k];
+          R.setRenderTarget(k === 'final' ? null : k === 'dof' && P.targets.dof ? P.targets.dof : rt);
+          R.compile(P.qScene, P.qCam);
+        }
+      } finally { q.material = m0; }
+    },
+    warmShadows(R, scene, camera) {
+      if (!R.shadowMap || !R.shadowMap.enabled) return;
+      const T = THREE, flip = {};
+      flip[T.FrontSide] = T.BackSide; flip[T.BackSide] = T.FrontSide; flip[T.DoubleSide] = T.DoubleSide;
+      const keep = G.warmKeep || (G.warmKeep = []);
+      let own = keep.find((m) => m.name === 'look.warm.depth');
+      if (!own) { own = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); own.name = 'look.warm.depth'; keep.push(own); }
+      const casters = [];
+      scene.traverse((o) => { if ((o.castShadow || o.customDepthMaterial) && (o.isMesh || o.isLine || o.isPoints) && o.material && (o.layers.mask & 1)) casters.push(o); });
+      for (const o of casters) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material], m0 = o.material;
+        try {
+          for (const m of mats) {
+            if (!m || !m.visible) continue;
+            const d = o.customDepthMaterial || own;
+            d.visible = m.visible; d.wireframe = m.wireframe;
+            d.side = m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : flip[m.side];
+            d.alphaMap = m.alphaMap; d.alphaTest = m.alphaTest; d.map = m.map;
+            d.clipShadows = m.clipShadows; d.clippingPlanes = m.clippingPlanes; d.clipIntersection = m.clipIntersection;
+            d.displacementMap = m.displacementMap; d.displacementScale = m.displacementScale; d.displacementBias = m.displacementBias;
+            o.material = d;
+            R.compile(o, camera, scene);
+            o.material = m0;
+          }
+        } finally { o.material = m0; }
+      }
+      own.map = null; own.alphaMap = null; own.displacementMap = null;
+    },
+    warmPmrem(R) {
+      const size = (G.F && G.F.sky && G.F.sky.level && G.F.sky.level.envSize) || CW.LookLevels.get(G.level).envSize;
+      const K = G.pmremKeep;
+      if (K && K.size === size && K.R === R) return;
+      if (K) { try { K.pm.dispose(); } catch (e) { } G.pmremKeep = null; }
+      const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+      new THREE.CubeCamera(0.1, 10, cube).update(R, new THREE.Scene());
+      const pm = new THREE.PMREMGenerator(R);
+      const out = pm.fromCubemap(cube.texture);
+      out.dispose(); cube.dispose();
+      if (pm._pingPongRenderTarget) pm._pingPongRenderTarget.dispose();
+      G.pmremKeep = { size, R, pm };
+    },
+    warmVariants(R, scene, camera) {
+      const dummy = { isBufferAttribute: true, count: 0, itemSize: 3 };
+      scene.traverse((o) => {
+        if (!o.isInstancedMesh || o.instanceColor || o.name !== 'leaf litter') return;
+        try { o.instanceColor = dummy; R.compile(o, camera, scene); } finally { o.instanceColor = null; }
+      });
     },
     async buildWorld(gen) {
       const g = CW.Game, W = g.world, R3 = CW.R3D;
@@ -75447,6 +76170,8 @@ void main() {
       for (const p of env.parts) { try { if (p.update && !p._skipUpdate) p.update(G.V, env.t); } catch (e) { report('part ' + (p._name || ''), e); } }
       G.loadAt(0.93);
       try { await F.compile(scene, camera); } catch (e) { report('compile', e); }
+      if (gen !== G.gen) return;
+      try { await G.warmUp(gen, scene, camera); } catch (e) { report('warm-up', e); }
       if (gen !== G.gen) return;
       G.ready = true; G.readyAt = now(); G.frames = 0;
       if (CW.View) CW.View._first = true;
@@ -77647,6 +78372,7 @@ void main() {
       if (!G.on || !G.ready || !G.scene || !game || !game.world || game.world !== G.worldRef) return false;
       const want = G.wanted();
       if (want !== G.level) { G.setLevel(want); return false; }
+      try { G.autoTick(game); } catch (e) { report('auto', e); }
       const LS = CW.LookScenes, F = G.F, R = R3.gl, cam = R3.camera, v = game.view, U = CW.LookU;
       try {
         R3.resize();
@@ -77734,6 +78460,71 @@ void main() {
         CW.R3D.resize(true);
       } catch (e) { report('restore', e); }
       G.start();
+    },
+    autoHook() {
+      const A = G.auto;
+      if (A.hooked || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+      A.hooked = true;
+      window.addEventListener('blur', () => { A.blurred = true; if (A.phase) G.autoStop('the window lost focus'); });
+      window.addEventListener('focus', () => { A.blurred = false; });
+      if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.hidden && A.phase) G.autoStop('the page was hidden'); });
+    },
+    autoMay(force) {
+      const sv = CW.Save && CW.Save.data, s = sv && sv.settings;
+      if (!G.on || !s || s.graphics !== 'auto' || G.override || (CW.Debug && CW.Debug.quality)) return false;
+      if (!CW.Game || CW.Game.state !== 'title' || !CW.UI || CW.UI.current !== 'title') return false;
+      if (typeof document !== 'undefined' && document.hidden) return false;
+      if (force) return true;
+      if ((CW.Debug && CW.Debug.enabled) || (CW.R3D && CW.R3D.software) || CW.LookLevels.pickOf(s.autoPick)) return false;
+      return !G.auto.blurred && !(typeof document !== 'undefined' && document.hasFocus && !document.hasFocus());
+    },
+    autoCheck(o) {
+      const A = G.auto, force = !!(o && o.force);
+      G.autoHook();
+      if (A.phase && A.promise) return A.promise;
+      if (!G.autoMay(force)) return Promise.resolve(null);
+      A.promise = new Promise((res) => { A.resolve = res; });
+      A.force = force; A.trial = 'high'; A.phase = 'wait'; A.ms = {}; A.times = []; A.stopped = '';
+      return A.promise;
+    },
+    autoStop(why) {
+      const A = G.auto;
+      if (!A.phase) return;
+      A.phase = ''; A.trial = ''; A.stopped = why || 'stopped';
+      const r = A.resolve; A.resolve = null; A.promise = null;
+      if (r) r(null);
+    },
+    autoEnd(level) {
+      const A = G.auto, sv = CW.Save && CW.Save.data;
+      const pick = { level, ms: {}, at: Date.now() };
+      for (const k of ['high', 'medium']) if (typeof A.ms[k] === 'number') pick.ms[k] = A.ms[k];
+      if (sv && sv.settings) { sv.settings.autoPick = pick; if (CW.Save.saveSoon) CW.Save.saveSoon(); }
+      A.phase = ''; A.trial = ''; A.stopped = '';
+      const r = A.resolve; A.resolve = null; A.promise = null;
+      if (r) r(level);
+    },
+    autoTick(game) {
+      const A = G.auto;
+      if (!A.phase) {
+        if (G.autoMay(false)) G.autoCheck();
+        if (!A.phase) return;
+      }
+      if (!G.autoMay(A.force) || game !== CW.Game) { G.autoStop('left the first screen'); return; }
+      const t = now();
+      if (G.level !== A.trial) { if (A.phase !== 'wait') G.autoStop('the level changed'); return; }
+      if (A.phase === 'wait') { A.phase = 'settle'; A.t0 = t; A.last = t; return; }
+      if (A.phase === 'settle') { if (t - A.t0 >= 500) { A.phase = 'measure'; A.t0 = t; A.times = []; } A.last = t; return; }
+      A.times.push(t - A.last); A.last = t;
+      if ((t - A.t0 < 3000 || A.times.length < 5) && t - A.t0 < 60000) return;
+      const q = A.times.slice().sort((x, y) => x - y), med = q.length ? q[Math.floor((q.length - 1) / 2)] : 1e4;
+      A.ms[A.trial] = Math.round(med * 10) / 10;
+      const next = CW.LookLevels.autoNext(A.trial, med);
+      if (next === 'medium') { A.trial = 'medium'; A.phase = 'wait'; return; }
+      G.autoEnd(next || A.trial);
+    },
+    autoState() {
+      const A = G.auto, s = CW.Save && CW.Save.data && CW.Save.data.settings;
+      return { running: !!A.phase, phase: A.phase, trial: A.trial, ms: Object.assign({}, A.ms), stopped: A.stopped, pick: s ? CW.LookLevels.pickOf(s.autoPick) : null };
     },
     stats() {
       const R = CW.R3D && CW.R3D.gl;
@@ -78077,7 +78868,7 @@ void main() {
 
   const UI = {
     root: null, screens: {}, current: '', prevForSettings: 'title', no3d: false, small: false, smallLine: null, nameThen: null, nameBack: 'title',
-    MODULES: ['BaseUI', 'SettingsUI', 'GearUI', 'SkillsUI', 'ChallengesUI', 'IntelUI', 'HelpUI'],
+    MODULES: ['BaseUI', 'SettingsUI', 'GearUI', 'SkillsUI', 'ChallengesUI', 'IntelUI', 'HelpUI', 'TrainingUI'],
 
     init(root) {
       UI.root = root;
@@ -78100,6 +78891,7 @@ void main() {
       UI.refreshSize();
       if (CW.Events) {
         CW.Events.on('game:state', (e) => {
+          if (e.state === 'paused' && e.reason === 'training' && CW.TrainingUI && typeof CW.TrainingUI.open === 'function') { CW.TrainingUI.open(); return; }
           if (e.state === 'paused' && e.reason === 'skills' && CW.SkillsUI && typeof CW.SkillsUI.open === 'function') { CW.SkillsUI.open('play'); return; }
           if (e.state === 'paused' && e.reason === 'help' && CW.HelpUI && typeof CW.HelpUI.open === 'function') { CW.HelpUI.open('play'); return; }
           const ms = e.state === 'paused' && CW.MissionUI ? CW.MissionUI.screenFor(e.reason) : '';
@@ -78138,6 +78930,10 @@ void main() {
         if (CW.MissionUI && typeof CW.MissionUI.holdCard === 'function') CW.MissionUI.holdCard();
         UI.show('paused');
       }
+      else if (UI.current === 'training' && CW.Game.state === 'paused') {
+        if (CW.TrainingUI && typeof CW.TrainingUI.hold === 'function') CW.TrainingUI.hold();
+        UI.show('paused');
+      }
     },
 
     buildTitle() {
@@ -78169,6 +78965,7 @@ void main() {
       const lost = !!(CW.Game && CW.Game.pictureLost);
       UI.titleNote.textContent = failed ? '' : lost ? CW.Game.pauseLine('lost') : issue ? issue.message : d && d.hero.named ? 'Welcome back, ' + d.hero.name + '.' : '';
       UI.playBtn.disabled = UI.no3d || lost;
+      if (UI.trainingBtn) UI.trainingBtn.disabled = UI.no3d || lost || !CW.TrainingUI;
       let line = '';
       try { line = CW.MissionFlow ? CW.MissionFlow.playLine() : ''; } catch (e) { CW.Debug.report('ui play line', e); }
       UI.playLine.textContent = line;
@@ -78203,8 +79000,13 @@ void main() {
       if (!CW.MissionUI || !CW.MissionFlow) { UI.startGame(); return; }
       const a = CW.MissionFlow.playAction();
       if (a.kind === 'continue') CW.MissionUI.continueRun();
-      else if (a.kind === 'briefing') CW.MissionUI.openBriefing(a.id);
+      else if (a.kind === 'training' && UI.trainFirst(null)) return;
+      else if (a.kind === 'briefing' || (a.kind === 'training' && a.id)) CW.MissionUI.openBriefing(a.id);
       else CW.MissionUI.openMissions();
+    },
+    trainFirst(then) {
+      if (!CW.Training || !CW.TrainingUI || !CW.Training.due(CW.Save && CW.Save.data)) return false;
+      return !!CW.TrainingUI.start({ from: 'first', then });
     },
     startGame() {
       if (!CW.Game.play()) { UI.show('title'); return; }
@@ -78243,7 +79045,7 @@ void main() {
       if (CW.Events) CW.Events.emit('progress:changed', {});
       const then = UI.nameThen;
       UI.nameThen = null; UI.nameBack = 'title';
-      const next = () => { if (then) then(); else UI.afterName(); };
+      const next = () => { if (then) { if (!UI.trainFirst(then)) then(); } else UI.afterName(); };
       if (UI.keepTipFor(next)) return;
       next();
     },
@@ -78304,6 +79106,7 @@ void main() {
       if (hint !== UI._lastHint) { UI.hint.textContent = hint; UI.hint.classList.toggle('cw-on', !!hint); UI._lastHint = hint; }
       UI.refreshFps();
       if (CW.MissionUI) CW.MissionUI.frame();
+      if (CW.TrainingUI) CW.TrainingUI.frame();
     },
     refreshFps() {
       const s = CW.Save && CW.Save.data && CW.Save.data.settings;
@@ -78313,7 +79116,8 @@ void main() {
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
       if (now - UI._fpsAt < 250) return;
       UI._fpsAt = now;
-      UI.fps.textContent = Math.round(CW.Loop.fps) + ' fps \u00b7 ' + (+CW.Loop.frameMs).toFixed(1) + ' ms';
+      const LS = CW.LookStats;
+      UI.fps.textContent = LS && typeof LS.fpsLine === 'function' ? LS.fpsLine(CW.Loop.fps, CW.Loop.frameMs) : Math.round(CW.Loop.fps) + ' fps \u00b7 ' + (+CW.Loop.frameMs).toFixed(1) + ' ms';
     },
 
     buildPause() {
@@ -78324,6 +79128,8 @@ void main() {
       UI.pauseNo3d = el('div', 'cw-no3d', null, box);
       const col = el('div', 'cw-col', null, box);
       UI.resumeBtn = button('Resume', 'cw-play', col, () => { if (CW.Game.resume() && !(CW.Debug && CW.Debug.testMode)) CW.Input.lock(); });
+      UI.skipTrainingBtn = button('Skip the rest of training', 'cw-quiet', col, () => { if (CW.TrainingUI) CW.TrainingUI.skip(); });
+      UI.skipTrainingBtn.hidden = true;
       UI.retryBtn = button('Try again', 'cw-play', col, () => { CW.Game.retry(); if (CW.Game.resume() && !(CW.Debug && CW.Debug.testMode)) CW.Input.lock(); });
       UI.pauseMission = el('div', 'cw-pause-mission', null, col);
       UI.settingsBtn = button('Settings', 'cw-quiet', col, () => UI.openSettings('paused'));
@@ -78332,6 +79138,7 @@ void main() {
       UI.screens.paused = s;
     },
     quitOutside() {
+      if (CW.RangeMode && CW.RangeMode.lesson && CW.TrainingUI && typeof CW.TrainingUI.quit === 'function') { CW.TrainingUI.quit(); return; }
       if (CW.RangeMode && CW.RangeMode.on) {
         if (CW.GearUI && typeof CW.GearUI.quitRange === 'function') { CW.GearUI.quitRange(); return; }
         CW.RangeMode.leave();
@@ -78348,6 +79155,9 @@ void main() {
       UI.pauseTitle.textContent = dead ? 'Down' : 'Paused';
       UI.retryBtn.hidden = !dead;
       UI.retryBtn.disabled = !dead;
+      const skip = !!(CW.Training && CW.Training.canSkip && CW.Training.canSkip()) && !CW.Game.pictureLost;
+      UI.skipTrainingBtn.hidden = !skip;
+      UI.skipTrainingBtn.disabled = !skip;
       const inMission = !!(CW.MissionUI && CW.MissionUI.inMission());
       UI.quitTitleBtn.hidden = inMission;
       if (CW.MissionUI) CW.MissionUI.refreshPause(UI.pauseMission, UI.pauseMission2, inMission);
@@ -78393,6 +79203,7 @@ void main() {
     return { g, w, h };
   }
   const cap = (s) => { const t = String(s || '').replace(/^the /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const SHOT_TIPS = { tip_scope: 1, tip_scope_hard: 1, tip_breath: 1, tip_miss: 1 };
   const testMode = () => !!(CW.Debug && CW.Debug.testMode);
   function resumePlay() { if (CW.Game.resume() && !testMode()) CW.Input.lock(); }
 
@@ -78749,9 +79560,25 @@ void main() {
       const card = el('div', 'cw-tipcard', null, s);
       MUI.tKey = el('span', 'cw-tipkey', '', card);
       MUI.tText = el('span', 'cw-tiptext', '', card);
+      MUI.tShot = el('span', 'cw-tipshot', '', card);
       el('span', 'cw-tipgo', 'Space, Enter or a click to go on', card);
     },
-    fillTip() { const tp = CW.MissionGame.tipNow; MUI.tText.textContent = tp ? tp.text : ''; MUI.tKey.textContent = tp && tp.key ? MUI.tipKey(tp.key) : 'Tip'; MUI.tKey.classList.toggle('cw-tipword', !(tp && tp.key)); },
+    fillTip() {
+      const tp = CW.MissionGame.tipNow;
+      MUI.tText.textContent = tp ? tp.text : '';
+      MUI.tKey.textContent = tp && tp.key ? MUI.tipKey(tp.key) : 'Tip';
+      MUI.tKey.classList.toggle('cw-tipword', !(tp && tp.key));
+      const shot = tp && SHOT_TIPS[tp.id] ? MUI.lastShotLine() : '';
+      MUI.tShot.textContent = shot;
+      MUI.tShot.hidden = !shot;
+    },
+    lastShotLine() {
+      const M = CW.MissionGame, ml = M && M.missLine, S = CW.Game && CW.Game.shooting;
+      if (!ml || !S) return '';
+      const lim = M.MISS ? M.MISS.shows : 8;
+      if (S.time - ml.at >= lim) return '';
+      return ml.text.indexOf('short:') === 0 ? 'Your last shot fell ' + ml.text : 'Your last shot: ' + ml.text;
+    },
     tipKey(text) {
       const S = CW.Settings, d = CW.Save && CW.Save.data;
       if (!S || !d) return text;
@@ -78787,6 +79614,7 @@ void main() {
     refreshPause(box, box2, inMission) {
       box.hidden = !inMission; box2.hidden = !inMission;
       if (MUI.UI.screens.paused) MUI.UI.screens.paused.classList.toggle('cw-in-mission', inMission);
+      MUI.pauseControls();
       if (!inMission) return;
       if (!MUI.pBtns) {
         MUI.pBtns = {
@@ -78807,6 +79635,28 @@ void main() {
       MUI.pBtns.quick.hidden = !q.show; MUI.pBtns.quick.disabled = !q.ok; MUI.pBtns.quick.textContent = q.label;
       MUI.pMsg.textContent = q.show && !q.ok ? q.line : '';
       MUI.pBtns.full.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+    },
+    pauseControls() {
+      const UI = MUI.UI, btn = UI && UI.settingsBtn;
+      if (!btn || !btn.parentNode) return;
+      if (!MUI.pControls) {
+        const col = btn.parentNode, after = btn.nextSibling;
+        MUI.pControls = button('Controls', 'cw-quiet', null, () => MUI.openControls());
+        MUI.pHelp = el('p', 'cw-pause-help', '', null);
+        col.insertBefore(MUI.pControls, after);
+        col.insertBefore(MUI.pHelp, after);
+      }
+      MUI.pHelp.textContent = MUI.helpLine();
+    },
+    openControls() {
+      MUI.UI.prevForSettings = 'paused';
+      if (CW.SettingsUI && typeof CW.SettingsUI.open === 'function') CW.SettingsUI.open('paused', 'controls');
+      else MUI.UI.openSettings('paused');
+    },
+    helpLine() {
+      const S = CW.Settings, d = CW.Save && CW.Save.data;
+      const k = S && d ? S.keyName(S.keyFor(d, 'help')) : 'H';
+      return (k || 'H') + ': controls';
     },
     quickSave() {
       const r = CW.MissionGame.quickSave();
@@ -79071,6 +79921,7 @@ void main() {
       el('p', 'cw-tagline', G().game.tagline, box);
       const row = el('div', 'cw-row', null, box);
       UI.playBtn = button('PLAY', 'cw-play', row, () => UI.onPlay());
+      UI.trainingBtn = button('Training', 'cw-quiet cw-trainbtn', row, () => { if (CW.TrainingUI) CW.TrainingUI.start({ from: 'title' }); });
       UI.playLine = el('p', 'cw-playline', '', box);
       BUI.tabs = {};
       const tabs = el('div', 'cw-tabs', null, box);
@@ -79236,8 +80087,8 @@ void main() {
           button('Save name', 'cw-quiet cw-small', right, () => SUI.set(f.path, ctl.value));
         }
         ctl.setAttribute('aria-label', f.label);
-        el('p', 'cw-sline', f.line, row);
-        SUI.inputs[f.path] = { kind: f.kind, ctl, val };
+        const line = el('p', 'cw-sline', f.line, row);
+        SUI.inputs[f.path] = { kind: f.kind, ctl, val, line };
       }
     },
     set(path, value) {
@@ -79258,7 +80109,16 @@ void main() {
       else inp.ctl.value = String(value);
     },
     fillFields() {
-      for (const g of ['controls', 'graphics', 'sound', 'game']) for (const f of MF().fields(save(), g)) SUI.fillOne(f.path, f.value, f.text);
+      for (const g of ['controls', 'graphics', 'sound', 'game']) for (const f of MF().fields(save(), g)) {
+        if (f.path === 'graphics') SUI.fillNames(f);
+        SUI.fillOne(f.path, f.value, f.text);
+      }
+    },
+    fillNames(f) {
+      const inp = SUI.inputs[f.path];
+      if (!inp || inp.kind !== 'enum' || !inp.ctl || !inp.ctl.options) return;
+      for (const o of Array.from(inp.ctl.options)) { const v = f.values.find((x) => x.id === o.value); if (v && o.textContent !== v.name) o.textContent = v.name; }
+      if (inp.line && inp.line.textContent !== f.line) inp.line.textContent = f.line;
     },
 
     buildKeys() {
@@ -79603,6 +80463,12 @@ void main() {
       const sec = GUI.secs.range, v = GF().rangeView(d, GUI.wind);
       clear(sec);
       const cannot = !!GUI.UI.no3d || !!(CW.Game && CW.Game.pictureLost) || !CW.RangeMode;
+      const tr = el('div', 'cw-gtrain', null, sec);
+      el('span', 'cw-gline', v.training.line, tr);
+      const tb = button('Start', 'cw-quiet cw-small', tr, () => { if (CW.TrainingUI) CW.TrainingUI.start({ from: 'gear' }); });
+      tb.disabled = cannot || !CW.TrainingUI;
+      tb.setAttribute('aria-label', 'Start the training');
+      tb.setAttribute('data-focus', 'training');
       const free = el('div', 'cw-gpractice', null, sec);
       el('p', 'cw-gline cw-gfirst', v.practice.line, free);
       el('p', 'cw-gline', v.practice.loadoutLine, free);
@@ -79652,6 +80518,156 @@ void main() {
   };
 
   CW.GearUI = GUI;
+})(window.CW = window.CW || {});
+;
+(function (CW) {
+  'use strict';
+  const GO_LINE = 'Space, Enter or a click to go on';
+  function el(tag, cls, text, parent) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function button(text, cls, parent, onClick) {
+    const b = el('button', 'cw-btn' + (cls ? ' ' + cls : ''), text, parent);
+    b.type = 'button';
+    b.addEventListener('click', (ev) => { ev.preventDefault(); try { onClick(ev); } catch (e) { CW.Debug.report('training ui click', e); } });
+    return b;
+  }
+  const testMode = () => !!(CW.Debug && CW.Debug.testMode);
+  const Tr = () => CW.Training;
+
+  const TUI = {
+    UI: null, from: 'title', then: null, m1: false, cardOn: false, lastStep: -1, lastText: null, lastDone: null, lastNote: null,
+
+    init(root, UI) {
+      TUI.UI = UI;
+      const hud = UI.screens.hud;
+      if (hud) {
+        TUI.card = el('div', 'cw-train', null, hud);
+        TUI.card.setAttribute('role', 'status');
+        const head = el('div', 'cw-train-head', null, TUI.card);
+        TUI.num = el('span', 'cw-train-n', '', head);
+        el('span', 'cw-train-done', 'Done', head);
+        TUI.text = el('div', 'cw-train-text', '', TUI.card);
+        TUI.note = el('div', 'cw-train-note', '', TUI.card);
+        TUI.note.hidden = true;
+      }
+      const s = el('section', 'cw-screen cw-training', null, root);
+      s.setAttribute('aria-label', 'Training');
+      const box = el('div', 'cw-tcard', null, s);
+      TUI.sNum = el('div', 'cw-train-head', '', box);
+      TUI.sText = el('div', 'cw-train-text', '', box);
+      TUI.sGo = el('div', 'cw-tgo', GO_LINE, box);
+      const row = el('div', 'cw-row cw-trow', null, box);
+      TUI.endBtn = button('Mission 1', 'cw-play', row, () => TUI.finish());
+      TUI.screen = s;
+      UI.screens.training = s;
+      window.addEventListener('keydown', (ev) => {
+        if (UI.current === 'training' && TUI.isRead() && !ev.repeat && (ev.code === 'Space' || ev.code === 'Enter' || ev.code === 'NumpadEnter')) { ev.preventDefault(); ev.stopPropagation(); TUI.closeRead(); }
+      }, true);
+      window.addEventListener('mousedown', (ev) => {
+        if (UI.current === 'training' && TUI.isRead() && ev.button === 0) { ev.preventDefault(); ev.stopPropagation(); TUI.closeRead(); }
+      }, true);
+      return true;
+    },
+    isRead() { const st = Tr() ? Tr().state() : null; return !!(st && st.on && st.read && st.shown); },
+
+    refresh(name) {
+      if (name !== 'play' && TUI.card && TUI.cardOn) { TUI.card.classList.remove('cw-on'); TUI.cardOn = false; }
+      if (name === 'play' && Tr()) { Tr().state(true); TUI.lastText = null; TUI.lastNote = null; TUI.frame(); }
+      if (name === 'training') TUI.fill();
+    },
+    frame() {
+      if (!TUI.card) return;
+      const st = Tr() ? Tr().state() : null;
+      const on = !!(st && st.on && !st.read && !st.end);
+      if (on !== TUI.cardOn) { TUI.card.classList.toggle('cw-on', on); TUI.cardOn = on; }
+      if (!on) return;
+      if (st.step !== TUI.lastStep) { TUI.num.textContent = 'Training ' + st.step + ' of ' + st.of; TUI.lastStep = st.step; }
+      if (st.text !== TUI.lastText) { TUI.text.textContent = st.text; TUI.lastText = st.text; }
+      if (st.note !== TUI.lastNote) { TUI.note.textContent = st.note; TUI.note.hidden = !st.note; TUI.lastNote = st.note; }
+      if (st.done !== TUI.lastDone) { TUI.card.classList.toggle('cw-done', st.done); TUI.lastDone = st.done; }
+    },
+    fill() {
+      const st = Tr() ? Tr().state(true) : null;
+      if (!st) return;
+      const end = !!st.end;
+      TUI.screen.classList.toggle('cw-end', end);
+      TUI.sNum.textContent = end ? 'Training' : 'Training ' + st.step + ' of ' + st.of;
+      TUI.sText.textContent = end ? (TUI.m1 ? Tr().END_TEXT : Tr().END_AGAIN) : st.text;
+      TUI.sGo.hidden = end;
+      TUI.endBtn.parentNode.hidden = !end;
+      TUI.endBtn.textContent = TUI.m1 ? 'Mission 1' : 'Back';
+      if (end) { try { TUI.endBtn.focus(); } catch (e) { } }
+    },
+    open() { TUI.UI.show('training'); },
+    closeRead() {
+      const r = Tr() ? Tr().read() : false;
+      if (r === 'end' || r === 'next') { TUI.fill(); return; }
+      const G = CW.Game;
+      if (r && G.state === 'play') { if (TUI.UI.current !== 'play') TUI.UI.show('play'); if (!testMode()) CW.Input.lock(); }
+      else if (G.state === 'paused' && TUI.UI.current === 'training') TUI.UI.show('paused');
+    },
+    hold() { return Tr() ? Tr().hold() : false; },
+
+    _nextIsM1() {
+      try { const a = CW.MissionFlow ? CW.MissionFlow.playAction() : null; return !!a && (a.kind === 'training' || a.kind === 'briefing') && a.id === 'm1'; } catch (e) { return false; }
+    },
+    start(o) {
+      const opts = o || {}, UI = TUI.UI;
+      if (!Tr() || !CW.RangeMode || !CW.Game || UI.no3d || CW.Game.pictureLost) return false;
+      const first = Tr().due();
+      TUI.from = opts.from === 'gear' ? 'gear' : opts.from === 'first' ? 'first' : 'title';
+      TUI.then = typeof opts.then === 'function' ? opts.then : null;
+      TUI.m1 = first && TUI.from !== 'gear' && (!!TUI.then || TUI._nextIsM1());
+      const r = Tr().start();
+      if (!r || !r.ok) return false;
+      if (!CW.Game.play()) { CW.RangeMode.leave(); return false; }
+      TUI.lastStep = -1; TUI.lastText = null; TUI.lastDone = null; TUI.lastNote = null;
+      UI.show('play');
+      if (!testMode()) CW.Input.lock();
+      return true;
+    },
+    _leave() {
+      if (Tr()) Tr().stop();
+      if (CW.RangeMode && CW.RangeMode.on) CW.RangeMode.leave();
+      if (CW.Game && CW.Game.state !== 'title') CW.Game.toTitle();
+      try { CW.Save.save(); } catch (e) { CW.Debug.report('training save', e); }
+    },
+    _back() {
+      if (TUI.from === 'gear' && CW.GearUI && typeof CW.GearUI.open === 'function') CW.GearUI.open('range', CW.GearUI.from || 'title');
+      else TUI.UI.show('title');
+    },
+    _onward() {
+      const then = TUI.then, m1 = TUI.m1;
+      TUI.then = null;
+      TUI._leave();
+      if (!m1) { TUI._back(); return; }
+      if (then) then(); else TUI.UI.onPlay();
+    },
+    finish() {
+      const st = Tr() ? Tr().state() : null;
+      if (!st || !st.on || !st.end) return false;
+      TUI._onward();
+      return true;
+    },
+    skip() {
+      if (!Tr() || !Tr().skip()) return false;
+      TUI._onward();
+      return true;
+    },
+    quit() {
+      TUI.then = null;
+      TUI._leave();
+      TUI._back();
+      return true;
+    },
+  };
+
+  CW.TrainingUI = TUI;
 })(window.CW = window.CW || {});
 ;
 (function (CW) {

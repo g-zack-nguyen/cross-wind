@@ -1,4 +1,4 @@
-/* Crosswind 1.0.0: the 4 stylesheet(s) of the game in their order, then the offline part of this folder. */
+/* Crosswind 1.0.1: the 4 stylesheet(s) of the game in their order, then the offline part of this folder. */
 :root {
   --ink: #f4f0e8;
   --ink-dim: rgba(244, 240, 232, 0.66);
@@ -96,6 +96,23 @@ body.cw-look .cw-stance { display: none; }
 .cw-hint { position: absolute; left: 50%; bottom: 5rem; transform: translateX(-50%); display: none; padding: 0.5rem 1.1rem; font-size: 1rem; font-weight: 500; letter-spacing: 0.02em; color: var(--ink); background: rgba(10, 11, 12, 0.5); border-bottom: 1px solid var(--ink-faint); border-radius: 0; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
 .cw-hint.cw-on { display: block; }
 body[data-screen="play"] #stage { cursor: crosshair; }
+
+.cw-train { position: absolute; left: 2rem; top: 2rem; display: none; max-width: 22rem; padding: 0.75rem 1.05rem 0.85rem; background: var(--glass); border: 1px solid var(--line); border-left: 2px solid var(--amber); border-radius: 2px; box-shadow: 0 0.6rem 2rem rgba(0, 0, 0, 0.45); pointer-events: none; }
+.cw-train.cw-on { display: block; }
+.cw-train-head { display: flex; justify-content: space-between; gap: 1rem; font-size: 1rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); }
+.cw-train-done { display: none; font-weight: 600; color: var(--amber-hi); }
+.cw-train.cw-done .cw-train-done { display: inline; }
+.cw-train.cw-done .cw-train-text { color: var(--ink-dim); }
+.cw-train-text { margin-top: 0.4rem; font-size: 1rem; line-height: 1.45; color: var(--ink); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.cw-train-note { margin-top: 0.45rem; font-size: 1rem; line-height: 1.4; color: var(--amber-hi); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.cw-train-note[hidden] { display: none; }
+.cw-training { align-items: flex-end; justify-content: center; padding-bottom: 19vh; background: rgba(6, 7, 8, 0.22); }
+.cw-training.cw-end { align-items: center; padding-bottom: 0; background: radial-gradient(ellipse at 50% 50%, rgba(6, 7, 8, 0.3) 0%, rgba(6, 7, 8, 0.56) 100%); }
+.cw-tcard { max-width: 44rem; padding: 1rem 1.4rem 1.1rem; background: var(--glass); border: 1px solid var(--line); border-left: 2px solid var(--amber); border-radius: 2px; box-shadow: 0 0.8rem 2.6rem rgba(0, 0, 0, 0.5); }
+.cw-tcard .cw-train-text { margin-top: 0.5rem; font-size: 1.1rem; }
+.cw-tgo { margin-top: 0.7rem; font-size: 1rem; color: var(--ink-dim); }
+.cw-tgo[hidden], .cw-trow[hidden] { display: none; }
+.cw-trow { margin-top: 1.1rem; }
 
 .cw-small-window { position: absolute; left: 50%; bottom: 4px; z-index: 5; transform: translateX(-50%); display: none; padding: 0.3rem 0.8rem; font-size: 1rem; line-height: 1.3; white-space: nowrap; color: var(--ink); background: rgba(8, 9, 10, 0.68); border: 1px solid var(--line); border-radius: 2px; pointer-events: none; }
 .cw-small-window.cw-on { display: block; }
@@ -236,6 +253,7 @@ body.cw-no3d-mode .cw-playline { display: none; }
 .cw-mk-left { border: 2px dashed #e4b668; border-radius: 50%; }
 .cw-tabs { display: flex; flex-wrap: nowrap; width: max-content; max-width: 86vw; gap: 0.6rem; margin-top: 1rem; }
 .cw-tabs .cw-btn { padding: 0.6rem 1.5rem; flex: none; }
+.cw-title .cw-trainbtn { padding: 1rem 1.9rem; font-size: 1.15rem; }
 .cw-title .cw-playline { margin-top: 1rem; }
 .cw-title .cw-note { margin-top: 0.9rem; }
 body.cw-no3d-mode .cw-title .cw-keys { display: none; }
@@ -260,6 +278,9 @@ body.cw-no3d-mode .cw-title .cw-keys { display: none; }
 
 .cw-brief-left { padding-top: 4.2rem; }
 .cw-brief-right { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--amber) var(--track); }
+@media (max-height: 799.98px) {
+  .cw-brief .cw-brief-right > .cw-row { position: sticky; bottom: 0; z-index: 1; padding: 0.7rem 0 0.15rem; background: linear-gradient(rgba(9, 10, 11, 0), rgb(9, 10, 11) 0.7rem); }
+}
 .cw-brief-lines { flex: 1 1 auto; min-height: 3rem; overflow-y: auto; padding-right: 0.6rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--track); scrollbar-width: thin; scrollbar-color: var(--amber) var(--track); }
 .cw-brief-lines::-webkit-scrollbar { width: 6px; }
 .cw-brief-lines::-webkit-scrollbar-track { background: var(--track); }
@@ -334,6 +355,8 @@ body.cw-no3d-mode .cw-title .cw-keys { display: none; }
 .cw-gowned { font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
 .cw-g-locked .cw-gname, .cw-g-locked .cw-gprice { color: rgba(244, 240, 232, 0.6); }
 
+.cw-gtrain { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; min-height: 2.9rem; padding: 0.45rem 0; border-bottom: 1px solid var(--track); }
+.cw-gtrain .cw-gline { margin: 0; color: var(--ink); }
 .cw-gpractice { padding: 0.6rem 0 0.3rem; }
 .cw-gpractice .cw-field { border-bottom: 0; }
 .cw-gfirst { color: var(--ink); }
@@ -435,7 +458,7 @@ body.cw-no3d-mode .cw-title .cw-keys { display: none; }
 .cw-chlocked { margin: 0.15rem 0 0.1rem; }
 .cw-inbody .cw-intel { padding: 0.5rem 0; }
 
-.cw-fps { position: absolute; top: 0.35rem; right: 0.7rem; display: none; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ink-dim); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.cw-fps { position: absolute; top: 0.3rem; right: 0.3rem; display: none; padding: 0.05rem 0.4rem; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ink); background: rgba(10, 11, 12, 0.5); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
 .cw-fps.cw-on { display: block; }
 
 .cw-help { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(6, 7, 8, 0.45) 0%, rgba(6, 7, 8, 0.72) 100%); -webkit-backdrop-filter: blur(6px) saturate(0.8); backdrop-filter: blur(6px) saturate(0.8); }
@@ -448,6 +471,11 @@ body.cw-no3d-mode .cw-title .cw-keys { display: none; }
 .cw-hlabel { flex: 1 1 auto; margin: 0; font-size: 1rem; line-height: 1.35; color: var(--ink); }
 .cw-hfoot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.9rem; }
 .cw-hline { margin: 0; }
+
+.cw-tip .cw-tipcard { flex-wrap: wrap; }
+.cw-tipshot { flex: 1 0 100%; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--track); font-size: 1rem; line-height: 1.35; color: var(--amber); }
+.cw-tipshot[hidden] { display: none; }
+.cw-pause-help { margin: 0.15rem 0 0.25rem; font-size: 1rem; letter-spacing: 0.08em; color: var(--ink-dim); text-align: center; }
 .cw-update { position: fixed; top: 22px; right: 22px; z-index: 40; display: none; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; background: var(--glass); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); color: var(--ink); font-size: 15px; pointer-events: auto; }
 .cw-update.cw-on { display: flex; }
 .cw-update-text { margin-right: 4px; font-weight: 600; letter-spacing: 0.04em; }
