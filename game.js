@@ -1,6 +1,6 @@
-/* Crosswind 1.0.1: the 165 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
+/* Crosswind 1.0.2: the 165 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
 window.CW = window.CW || {};
-window.CW.BUILD = "1.0.1-177bec941aa44d48";
+window.CW.BUILD = "1.0.2-af0aae591ee94511";
 (function (CW) {
   'use strict';
   const qs = (typeof location !== 'undefined' && location && location.search) || '';
@@ -101,7 +101,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
 ;
 (function (CW) {
   'use strict';
-  CW.VERSION = '1.0.1';
+  CW.VERSION = '1.0.2';
   CW.BUILD = typeof CW.BUILD === 'string' ? CW.BUILD : '';
 })(window.CW = window.CW || {});
 ;
@@ -314,7 +314,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     stance: { stand: 'Standing', crouch: 'Crouched', prone: 'Prone' },
     keys: [
       ['W A S D', 'move'], ['Shift', 'run'], ['C', 'crouch'], ['Z', 'prone'],
-      ['Right mouse', 'scope'], ['Left mouse', 'fire'], ['Wheel', 'zoom'], ['Shift in the scope', 'hold breath'],
+      ['Right click', 'scope on or off'], ['Left mouse', 'fire'], ['Wheel', 'zoom'], ['Shift in the scope', 'hold breath'],
       ['Up / Down', 'zero'], ['B', 'binoculars'], ['Q', 'tag'], ['R', 'reload'], ['Esc', 'pause'],
     ],
   };
@@ -418,7 +418,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     KEY: KEYS.main,
     BACKUP_KEY: KEYS.backup,
     QUARANTINE_PREFIX: KEYS.quarantine,
-    VERSION: 2,
+    VERSION: 3,
     GRAPHICS: GRAPHICS.slice(),
     SCOPE_MODES: SCOPE_MODES.slice(),
     CODE_MAX,
@@ -437,6 +437,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     _saves: 0,
     migrations: {
       2: (w) => { w.training = { done: true }; },
+      3: (w) => { if (isPlain(w.settings) && w.settings.scopeMode === 'hold') w.settings.scopeMode = 'toggle'; },
     },
 
     defaults() {
@@ -450,7 +451,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         playSeconds: 0,
         seed: Math.floor(Math.random() * 2147483647),
         hero: { name: hd.name, named: false },
-        settings: { sensitivity: 1, invertY: false, scopeMode: 'hold', graphics: 'auto', showFps: false },
+        settings: { sensitivity: 1, invertY: false, scopeMode: 'toggle', graphics: 'auto', showFps: false },
         progress: { missions: {}, current: 1 },
         story: { lastShot: null },
         stats: { distance: 0, shots: 0, hits: 0, longest: 0 },
@@ -469,7 +470,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       const s = d.settings;
       s.sensitivity = typeof s.sensitivity === 'number' && isFinite(s.sensitivity) ? U.clamp(s.sensitivity, 0.2, 3) : 1;
       s.invertY = s.invertY === true;
-      if (SCOPE_MODES.indexOf(s.scopeMode) < 0) s.scopeMode = 'hold';
+      if (SCOPE_MODES.indexOf(s.scopeMode) < 0) s.scopeMode = 'toggle';
       if (GRAPHICS.indexOf(s.graphics) < 0) s.graphics = 'auto';
       s.showFps = s.showFps === true;
       if (d.story.lastShot !== 'shot' && d.story.lastShot !== 'held') d.story.lastShot = null;
@@ -742,7 +743,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     N('sensitivity', 'controls', 0.2, 3, 0.1, 1, 'Look speed', 'How fast the mouse turns the view: 0.2 to 3.0.'),
     N('scopeSensitivity', 'controls', 0.2, 3, 0.1, 0.8, 'Scope look speed', 'In the scope: 0.2 to 3.0, divided by the zoom, so a mouse move turns the same share of the view at every zoom.'),
     B('invertY', 'controls', false, 'Invert up and down', 'On: moving the mouse forward looks down.'),
-    E('scopeMode', 'controls', [['hold', 'Hold'], ['toggle', 'Toggle']], 'hold', 'Aim', 'Hold: hold the right button to aim. Toggle: click it to aim, click again to stop.'),
+    E('scopeMode', 'controls', [['hold', 'Hold'], ['toggle', 'Toggle']], 'toggle', 'Aim', 'Toggle: right click to aim, right click again to stop. Hold: aim while the right button is held. 1.0.2 set Toggle for everyone; choose Hold to go back.'),
     E('breathMode', 'controls', [['hold', 'Hold'], ['toggle', 'Toggle']], 'hold', 'Breath', 'Hold: hold the run key in the scope to hold your breath. Toggle: press it once to hold, again to breathe out.'),
     E('graphics', 'graphics', GRAPHICS.map((g) => [g, GRAPHICS_NAMES[g] || g]), 'auto', 'Graphics', 'Auto is High with a graphics card and Low when the browser draws without one.'),
     N('viewAngle', 'graphics', 45, 70, 1, 55, 'View angle', 'How wide the view over the shoulder is: 45 to 70 degrees. The scope\'s zoom stays the same.'),
@@ -795,7 +796,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const FIXED = F([
     F({ id: 'look', label: 'Look', key: 'Mouse', line: 'Turn the camera; in the scope and the binoculars, aim.' }),
     F({ id: 'fire', label: 'Fire', key: 'Left button', line: 'Fire.' }),
-    F({ id: 'aim', label: 'Aim', key: 'Right button', line: 'The scope with the rifle; over-the-shoulder aim with the secondary or the sidearm.' }),
+    F({ id: 'aim', label: 'Aim', key: 'Right click', line: 'The scope with the rifle, over-the-shoulder aim with the secondary or the sidearm: right click to raise it, again to lower it.' }),
     F({ id: 'zoom', label: 'Zoom, or next / previous weapon', key: 'Mouse wheel', line: 'In the scope or the binoculars: zoom. Otherwise: the next or previous weapon.' }),
     F({ id: 'pause', label: 'Pause menu', key: 'Esc', line: 'The pause menu; the mouse is free again.' }),
   ]);
@@ -2850,7 +2851,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const ss = (e0, e1, x) => { const t = (x - e0) / (e1 - e0); const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 * u); };
   const mix = (a, b, t) => a + (b - a) * t;
   const STOREY = 3.1, GROUND = 3.4;
-  const VIEW_FROM = ['windmill', 'windmill_loft', 'olive_terrace', 'bell_deck'];
+  const VIEW_FROM = ['windmill', 'windmill_loft', 'olive_terrace', 'bell_deck', 'terrace_east'];
   const VIEW_TO = ['trawler', 'gun_crates', 'fuel_drum', 'breakwater', 'rusk_boat', 'harbour_office', 'fish_market', 'breakwater_end', 'ice_house_door'];
   function viewLines(def) {
     const out = [];
@@ -2978,9 +2979,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       : (x, z) => inPoly(L, x < 0.01 ? 0.01 : x > W - 0.01 ? W - 0.01 : x, z < 0.01 ? 0.01 : z > DD - 0.01 ? DD - 0.01 : z);
     const SEA = typeof T0.seaLevel === 'number' ? T0.seaLevel : 0;
     const RESERVOIR = T0.waterKind === 'reservoir' && T0.dam && typeof T0.dam.upstream === 'number' ? T0.dam : null;
-    const rivers = (T0.rivers || []).map((r) => ({ level: r.level, half: r.width / 2, pts: r.points, cum: [0], lv: null }));
+    const rivers = (T0.rivers || []).map((r) => ({ level: r.level, half: r.width / 2, pts: r.points, cum: [0], lv: null, caps: [] }));
     for (const r of rivers) for (let i = 1; i < r.pts.length; i++) r.cum.push(r.cum[i - 1] + Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]));
     const RV_STEP = 8;
+    const BRIDGE_CLEAR = 1, BRIDGE_PAD = 1;
     function riverLevels(r, ground) {
       const total = r.cum[r.cum.length - 1], n = Math.max(2, Math.ceil(total / RV_STEP) + 1), lv = new Float64Array(n);
       for (let k = 0; k < n; k++) {
@@ -2996,6 +2998,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       return lv;
     }
     const levelAlong = (r, s) => { const f = Math.max(0, s / RV_STEP), k = Math.min(r.lv.length - 2, Math.floor(f)), t = Math.min(1, f - k); return r.lv[k] + (r.lv[k + 1] - r.lv[k]) * t; };
+    const capAt = (r, x, z, v) => { for (let i = 0; i < r.caps.length; i++) { const c = r.caps[i]; if (v > c.level && segDist(c.ax, c.az, c.bx, c.bz, x, z) <= c.half) v = c.level; } return v; };
+    const capAtX = (r, x, v) => { for (let i = 0; i < r.caps.length; i++) { const c = r.caps[i]; if (v > c.level && x >= c.x0 && x <= c.x1) v = c.level; } return v; };
     const riverAt = (x, z) => {
       for (let k = 0; k < rivers.length; k++) {
         const r = rivers[k], P = r.pts;
@@ -3004,7 +3008,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
           const ax = P[i - 1][0], az = P[i - 1][1], dx = P[i][0] - ax, dz = P[i][1] - az, L2 = dx * dx + dz * dz;
           let u = L2 > 0 ? ((x - ax) * dx + (z - az) * dz) / L2 : 0; u = u < 0 ? 0 : u > 1 ? 1 : u;
           const px = ax + u * dx - x, pz = az + u * dz - z;
-          if (px * px + pz * pz <= r.half * r.half) return levelAlong(r, r.cum[i - 1] + u * Math.sqrt(L2));
+          if (px * px + pz * pz <= r.half * r.half) return capAt(r, x, z, levelAlong(r, r.cum[i - 1] + u * Math.sqrt(L2)));
         }
       }
       return -Infinity;
@@ -3162,6 +3166,23 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     }
     const height = (x, z) => groundData(x, DD - z);
     for (const r of rivers) r.lv = riverLevels(r, groundData);
+    for (const r of rivers) {
+      for (const st of structs) {
+        if (!st.from || !st.to) continue;
+        const ax = st.from[0], az = st.from[1], bx = st.to[0], bz = st.to[1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+        if (!(L > 0)) continue;
+        for (let i = 1; i < r.pts.length; i++) {
+          const cx = r.pts[i - 1][0], cz = r.pts[i - 1][1], ex = r.pts[i][0] - cx, ez = r.pts[i][1] - cz, den = dx * ez - dz * ex;
+          if (Math.abs(den) < 1e-9) continue;
+          const u = ((cx - ax) * ez - (cz - az) * ex) / den, v = ((cx - ax) * dz - (cz - az) * dx) / den;
+          if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+          if (r.caps.some((c) => c.id === st.id)) continue;
+          const half = st.width / 2 + BRIDGE_PAD;
+          const bank = (k) => groundData(ax + dx / L * (k ? L + 1 : -1), az + dz / L * (k ? L + 1 : -1));
+          r.caps.push({ id: st.id, ax, az, bx, bz, half, x0: Math.min(ax, bx) - half, x1: Math.max(ax, bx) + half, level: Math.min(st.top, bank(0), bank(1)) - BRIDGE_CLEAR });
+        }
+      }
+    }
     const E = 0.75;
     function normal(x, z, out) {
       const dx = (height(x - E, z) - height(x + E, z)) / (2 * E);
@@ -3261,10 +3282,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       return lo;
     }
     function extraProps(add) {
-      const wall = (x0, z0, x1, z1, y, h, t) => {
+      const wall = (x0, z0, x1, z1, y, h, t, under) => {
         const len = Math.hypot(x1 - x0, z1 - z0);
         if (len < 0.3) return;
-        add({ type: 'wall', x: (x0 + x1) / 2, y: y - 0.05, z: (z0 + z1) / 2, rot: Math.atan2(z1 - z0, x1 - x0), s: 1, w: len, d: t || 0.5, h, shape: 'box', r: len / 2, building: true });
+        add({ type: 'wall', x: (x0 + x1) / 2, y: y - 0.05, z: (z0 + z1) / 2, rot: Math.atan2(z1 - z0, x1 - x0), s: 1, w: len, d: t || 0.5, h, shape: under ? null : 'box', r: len / 2, building: true });
       };
       for (const b of def.buildings || []) {
         const open = b.open || [];
@@ -3277,7 +3298,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
             const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
             if (enter && (b.doors || []).some((dd) => Math.hypot(dd[0] - mx, dd[1] - mz) < 2.2)) continue;
             if (!enter && k === 0) continue;
-            wall(x0, DD - z0, x1, DD - z1, y, b.id === 'windmill' ? (Math.cos((k + 0.5) / n * Math.PI * 2) < -0.35 ? 1.0 : 6) : b.height, 0.7);
+            wall(x0, DD - z0, x1, DD - z1, y, b.id === 'windmill' ? (Math.cos((k + 0.5) / n * Math.PI * 2) < -0.35 ? 1.0 : 6) : b.height, 0.7, !!b.under || open.length >= 4);
           }
           continue;
         }
@@ -3298,10 +3319,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
           let s0 = 0;
           const dk = b.deck;
           const seg = (sx0, sz0, sx1, sz1) => {
-            if (!dk) { wall(sx0, sz0, sx1, sz1, b.floor, h); return; }
-            wall(sx0, sz0, sx1, sz1, b.floor, dk.h + dk.sill - b.floor);
+            if (!dk) { wall(sx0, sz0, sx1, sz1, b.floor, h, 0, !!b.under); return; }
+            wall(sx0, sz0, sx1, sz1, b.floor, dk.h + dk.sill - b.floor, 0, !!b.under);
             const top = b.floor + h - (dk.h + dk.lintel);
-            if (top > 0.2) wall(sx0, sz0, sx1, sz1, dk.h + dk.lintel, top);
+            if (top > 0.2) wall(sx0, sz0, sx1, sz1, dk.h + dk.lintel, top, 0, !!b.under);
           };
           for (const cpos of cuts) { const e = Math.max(s0, cpos - 0.8); if (e - s0 > 0.3) seg(ax + ux * s0, DD - (az + uz * s0), ax + ux * e, DD - (az + uz * e)); s0 = cpos + 0.8; }
           if (L2 - s0 > 0.3) seg(ax + ux * s0, DD - (az + uz * s0), bx, DD - bz);
@@ -3347,7 +3368,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         return height(x, z) < SEA && !(RESERVOIR && dz < RESERVOIR.upstream) ? SEA : -Infinity;
       },
       rivers: (T0.rivers || []).map((r, k) => ({ id: r.id, level: r.level, width: r.width, poly: r.points.map((p) => [p[0], DD - p[1]]),
-        levelAtX: (x) => { const R = rivers[k], P = R.pts; let s = 0; if (x <= P[0][0]) s = 0; else { s = R.cum[R.cum.length - 1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { s = R.cum[i - 1] + (R.cum[i] - R.cum[i - 1]) * (x - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1); break; } } return levelAlong(R, s); } })),
+        levelAtX: (x) => { const R = rivers[k], P = R.pts; let s = 0; if (x <= P[0][0]) s = 0; else { s = R.cum[R.cum.length - 1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { s = R.cum[i - 1] + (R.cum[i] - R.cum[i - 1]) * (x - P[i - 1][0]) / ((P[i][0] - P[i - 1][0]) || 1); break; } } return capAtX(R, x, levelAlong(R, s)); },
+        bridges: rivers[k].caps.map((c) => ({ id: c.id, level: c.level })) })),
     };
     return T;
   }
@@ -3485,7 +3507,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         p.speed = moved / dt;
         p.moving = p.speed > 0.15;
         const turn = st === 'prone' ? 2.5 : 10;
+        const still = !(p.moving && len > 0.1);
         if (cmd.aim) p.yaw = U.dampAngle(p.yaw, vy, st === 'prone' ? 6 : 16, dt);
+        else if (st === 'prone' && (still || (mz > 0.1 && Math.abs(mx) <= 0.1))) p.yaw = U.dampAngle(p.yaw, vy, 6, dt);
+        else if (st === 'crouch' && still) p.yaw = U.dampAngle(p.yaw, vy, 16, dt);
         else if (p.moving && len > 0.1) p.yaw = U.dampAngle(p.yaw, Math.atan2(p.vx, -p.vz), turn, dt);
         p.yaw = U.wrapAngle(p.yaw);
         const stride = st === 'prone' ? STRIDE.prone : st === 'crouch' ? STRIDE.crouch : p.speed > 3 ? STRIDE.run : STRIDE.walk;
@@ -3633,8 +3658,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   function create() {
     const idle = blank(), walk = blank(), run = blank(), kneel = blank(), cwalk = blank(), prone = blank(), crawl = blank();
     const st = blank(), cr = blank(), pr = blank();
-    const pose = Object.assign(blank(), { aim: 0, carry: 0, prone: 0, crouch: 0, lookPitch: 0, slopePitch: 0, slopeRoll: 0, t: 0 });
+    const pose = Object.assign(blank(), { aim: 0, carry: 0, prone: 0, crouch: 0, lookPitch: 0, slopePitch: 0, slopeRoll: 0, t: 0, turn: 0 });
     let move = 0, runW = 0;
+    let lastYaw = null, yawRate = 0, shuffle = 0, shufflePh = 0, stepT = 1, stepSide = 0, stepFrom = 0;
+    const STEP_AT = 0.35, STEP_S = 0.25;
 
     function legs(o, phase, amp, kneeBase, kneeAmp, lift) {
       const s = Math.sin(phase);
@@ -3674,6 +3701,28 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         crawl.hipL = Math.max(0, Math.sin(ph)) * 0.45; crawl.hipR = Math.max(0, -Math.sin(ph)) * 0.45;
         crawl.kneeL = 0.15 + Math.max(0, Math.sin(ph)) * 1.0; crawl.kneeR = 0.15 + Math.max(0, -Math.sin(ph)) * 1.0; crawl.bob = 0;
         lerpPose(pr, prone, crawl, move);
+        const dyaw = lastYaw === null || !(dt > 0) ? 0 : U.wrapAngle(pl.yaw - lastYaw);
+        lastYaw = pl.yaw;
+        if (dt > 0) yawRate = U.damp(yawRate, Math.abs(dyaw) / dt, 20, dt);
+        const inPlace = 1 - move;
+        shuffle = U.damp(shuffle, U.smoothstep(0.3, 0.8, yawRate) * inPlace, 10, dt);
+        shufflePh += Math.abs(dyaw) * (U.TAU / 0.5);
+        if (shufflePh > U.TAU * 1000) shufflePh -= U.TAU * 1000;
+        if (shuffle > 0.001) {
+          const s = Math.sin(shufflePh), l = Math.max(0, s), r = Math.max(0, -s);
+          pr.spreadL += 0.3 * shuffle * l; pr.spreadR += 0.3 * shuffle * r;
+          pr.hipL += 0.25 * shuffle * l; pr.hipR += 0.25 * shuffle * r;
+          pr.kneeL += 0.3 * shuffle * l; pr.kneeR += 0.3 * shuffle * r;
+        }
+        if (Math.abs(U.wrapAngle(pl.yaw - stepFrom)) > STEP_AT && stepT >= 1 && inPlace > 0.5 && pl.w.crouch > 0.5) {
+          stepFrom = pl.yaw; stepT = 0; stepSide = 1 - stepSide;
+        } else if (pl.w.crouch <= 0.5 || inPlace <= 0.5) stepFrom = pl.yaw;
+        if (stepT < 1) {
+          stepT = Math.min(1, stepT + dt / STEP_S);
+          const lift = Math.sin(Math.PI * stepT) * inPlace;
+          if (stepSide) { cr.hipR += 0.35 * lift; cr.kneeR += 0.4 * lift; } else { cr.hipL += 0.35 * lift; cr.kneeL += 0.4 * lift; }
+        }
+        pose.turn = yawRate;
         for (let i = 0; i < KEYS.length; i++) pose[KEYS[i]] = 0;
         mixInto(pose, st, pl.w.stand);
         mixInto(pose, cr, pl.w.crouch);
@@ -4044,7 +4093,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const L = (o) => Object.freeze(o);
   const LEVELS = Object.freeze({
     easy: L({ id: 'easy', name: 'Easy', sway: 0.6, breath: 9, windReadout: true, landingMark: true, autoZero: true, scopeRange: true, bulletCamFrom: 200, healthBack: 1, pay: 0.8, xp: 1.0, see: 1.5, hit: 0.6, damage: 0.5, tagWall: Infinity, tagWallMemory: Infinity }),
-    normal: L({ id: 'normal', name: 'Normal', sway: 1.0, breath: 6, windReadout: true, landingMark: false, autoZero: true, scopeRange: true, bulletCamFrom: 250, healthBack: 0.5, pay: 1.0, xp: 1.0, see: 1.0, hit: 1.0, damage: 1.0, tagWall: 30, tagWallMemory: Infinity }),
+    normal: L({ id: 'normal', name: 'Normal', sway: 1.0, breath: 6, windReadout: true, landingMark: true, autoZero: true, scopeRange: true, bulletCamFrom: 250, healthBack: 0.5, pay: 1.0, xp: 1.0, see: 1.0, hit: 1.0, damage: 1.0, tagWall: 30, tagWallMemory: Infinity }),
     hard: L({ id: 'hard', name: 'Hard', sway: 1.3, breath: 5, windReadout: false, landingMark: false, autoZero: false, scopeRange: false, bulletCamFrom: 300, healthBack: 0, pay: 1.3, xp: 1.2, see: 0.75, hit: 1.3, damage: 1.5, tagWall: 0, tagWallMemory: 30 }),
   });
   const IDS = Object.freeze(['easy', 'normal', 'hard']);
@@ -4122,8 +4171,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     B.direction(yaw, pitch, 0, 0, F);
     E0.x = eye.x; E0.y = eye.y; E0.z = eye.z;
     B.fire(mb, E0, yaw, pitch, prof, zero, 0, 0, t);
+    const G = typeof eye.ground === 'function' ? eye.ground : null;
+    let gx = eye.x, gz = eye.z, gh = G ? G(eye.x, eye.z) : 0, above = G ? eye.y - gh : eye.above || 0;
     let ps = 0;
-    while (B.step(mb, wind, eye.above || 0)) {
+    while (B.step(mb, wind, above)) {
       const s = (mb.x - eye.x) * F.x + (mb.y - eye.y) * F.y + (mb.z - eye.z) * F.z;
       if (s >= range) {
         const u = (range - ps) / (s - ps);
@@ -4135,6 +4186,11 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         return out;
       }
       ps = s;
+      if (G) {
+        const mx = mb.x - gx, mz = mb.z - gz;
+        if (!(mx * mx + mz * mz < 100)) { gx = mb.x; gz = mb.z; gh = G(mb.x, mb.z); }
+        above = mb.y - gh;
+      }
     }
     return out;
   }
@@ -5031,11 +5087,12 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   }
 
   const cm = (m) => Math.round(Math.abs(m) * 100);
+  const off = (m) => (cm(m) >= 100 ? (Math.round(Math.abs(m) * 10) / 10).toFixed(1) + ' m' : cm(m) + ' cm');
   function passLine(best, landed, plates) {
     if (best) {
       const parts = [];
-      if (cm(best.dx) >= 1) parts.push(cm(best.dx) + ' cm ' + (best.dx > 0 ? 'right' : 'left'));
-      if (cm(best.dy) >= 1) parts.push(cm(best.dy) + ' cm ' + (best.dy > 0 ? 'high' : 'low'));
+      if (cm(best.dx) >= 1) parts.push(off(best.dx) + ' ' + (best.dx > 0 ? 'right' : 'left'));
+      if (cm(best.dy) >= 1) parts.push(off(best.dy) + ' ' + (best.dy > 0 ? 'high' : 'low'));
       const where = parts.length ? parts.join(', ') : 'in the middle';
       return best.r <= HIT_R ? 'Hit: the ' + num(best.plate) + ' m plate, ' + where + '.' : 'The ' + num(best.plate) + ' m plate: ' + where + '.';
     }
@@ -5994,7 +6051,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const RANGE_MAX = SC.RANGE_MAX;
   const FOLLOW_HOLD = 0.3;
   const STICK = 0.010;
-  const COS_STICK = Math.cos(STICK);
+  const STICK_MRAD = STICK * 1000;
+  const DOT_IN = 0.15, DOT_OUT = 0.25;
+  const FAR_LOOK = 4000;
+  const NO_RANGE = Object.freeze({ sky: 'No range: sky', far: 'No range: past 2,000 m', reach: 'No range: past the round\u2019s reach', smoke: 'No range: smoke' });
   const THIRD_SPREAD = 4;
   const SOUND = 343;
   const DEFAULT_LOADOUT = Object.freeze({ rifle: 'linnet76', scope: 'field', suppressor: false, rounds: [{ kind: 'standard', count: 30 }], parts: {}, skills: {} });
@@ -6006,7 +6066,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     const o = opts || {};
     const SW = world.shot, TG = world.targets, T = world.terrain;
     const seed = (world.seed >>> 0) || 1;
-    const RAY = { hit: false, dist: 0, x: 0, y: 0, z: 0, what: '', ref: null, zone: '', material: '' };
+    const RAY = { hit: false, dist: 0, x: 0, y: 0, z: 0, what: '', ref: null, zone: '', material: '', cut: false };
+    const DRAY = { hit: false, dist: 0, x: 0, y: 0, z: 0, what: '', ref: null, zone: '', material: '', cut: false };
     const SP = { x: 0, y: 0 };
     const E = { x: 0, y: 0, z: 0 };
     const DIR = { x: 0, y: 0, z: 0 };
@@ -6029,7 +6090,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       run: CW.BulletRun.create(SW.fast), runBullet: null,
       zero: 100, binoculars: false, hold: false, breathOn: false, rested: '', wasScoped: false,
       zeroFrom: '', zeroHand: false, _zFirst: false, _zCand: -1, _zCandAt: 0,
-      _zObj: { on: false, x: 0, y: 0, z: 0, from: 'ranged' },
+      _zObj: { on: false, x: 0, y: 0, z: 0, from: 'ranged', who: null, dx: 0, dy: 0, dz: 0 },
+      dot: { on: false, ok: false, dist: 0, down: 0, right: 0, why: '', alpha: 0 },
+      _dR: 0, _dFrom: 'ranged',
       reading: { ok: false, dist: 0, what: '', ref: null }, lastRange: 0, lastTagged: null,
       readout: { speed: 0, from: 0, arrow: 0, cross: 0, along: 0 },
       bullets, last: null, shots: 0, time: 0, timeScale: 1, story: false, steps: 0,
@@ -6041,6 +6104,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
 
       setArms(lo) { S.arms = lo && CW.Arms ? CW.Arms.create(lo) : null; S.aimArm = false; return S.arms; },
       hand() { return S.arms ? S.arms.hand : 'rifle'; },
+      reloading() {
+        const A = S.arms, s = A && A.hand !== 'rifle' ? A.cur() : null;
+        return s ? s.reloading > 0 : !!(S.rifle && S.rifle.reloading);
+      },
 
       setLevel(id) {
         S.level = CW.Difficulty.get(id).id;
@@ -6107,11 +6174,12 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         return true;
       },
 
-      input(I, cam, shift, locked) {
+      input(I, cam, shift, locked, rising) {
         if (S.run.on) { if (I.anyHit) S.skipCam(); return; }
         const scoped = cam.scoped;
         if (I.hit('KeyB')) S.setBinoculars(!S.binoculars);
-        if (I.mouse.wheel && cam.inScope) {
+        const optic = cam.inScope || !!rising;
+        if (I.mouse.wheel && optic) {
           const dir = I.mouse.wheel > 0 ? 1 : -1;
           if (S.binoculars) cam.binoStep(dir); else cam.zoomStep(dir);
         }
@@ -6120,7 +6188,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
           let to = '';
           if (I.hit('Digit1')) to = 'rifle'; else if (I.hit('Digit2')) to = 'secondary'; else if (I.hit('Digit3')) to = 'sidearm';
           let changed = to ? A.select(to) : false;
-          if (!to && I.mouse.wheel && !cam.inScope && !S.binoculars) changed = A.step(I.mouse.wheel > 0 ? 1 : -1);
+          if (!to && I.mouse.wheel && !optic && !S.binoculars) changed = A.step(I.mouse.wheel > 0 ? 1 : -1);
           if (changed) {
             if (S.binoculars) S.setBinoculars(false);
             S.aimArm = false;
@@ -6162,13 +6230,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         return true;
       },
 
-      look(cam, max, out) {
+      look(cam, max, out) { return S._lookAlong(cam, cam.fwd.x, cam.fwd.y, cam.fwd.z, max, out); },
+      _lookAlong(cam, fx, fy, fz, max, out) {
         const o = out || RAY;
-        SW.ray(cam.pos.x, cam.pos.y, cam.pos.z, cam.fwd.x, cam.fwd.y, cam.fwd.z, max || RANGE_MAX + 1, o);
+        SW.ray(cam.pos.x, cam.pos.y, cam.pos.z, fx, fy, fz, max || RANGE_MAX + 1, o);
+        o.cut = false;
         const K = CW.Game && CW.Game.kit;
         if (K && K.cloudsOn > 0 && !(S.scopeId === 'heat' && cam.inScope && cam.mode === 'scope' && !S.binoculars)) {
           const L = o.hit ? o.dist : (max || RANGE_MAX + 1);
-          if (K.cloudCut(cam.pos.x, cam.pos.y, cam.pos.z, cam.pos.x + cam.fwd.x * L, cam.pos.y + cam.fwd.y * L, cam.pos.z + cam.fwd.z * L)) { o.hit = false; o.what = ''; o.ref = null; }
+          if (K.cloudCut(cam.pos.x, cam.pos.y, cam.pos.z, cam.pos.x + fx * L, cam.pos.y + fy * L, cam.pos.z + fz * L)) { o.hit = false; o.what = ''; o.ref = null; o.cut = true; }
         }
         return o;
       },
@@ -6213,27 +6283,93 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         if (z !== null) { S.setZero(z, true); S.zeroFrom = from; }
       },
       _follow(player, cam) {
-        const R = S.reading, O = S._zObj, first = S._zFirst;
+        const first = S._zFirst;
         S._zFirst = false;
-        const obj = R.ok && (R.what === 'person' || R.what === 'thing');
-        if (obj) { O.on = true; O.x = RAY.x; O.y = RAY.y; O.z = RAY.z; O.from = S._isTagged(R.ref) ? 'tagged' : 'ranged'; }
         if (S.zeroHand) return;
-        let range = obj ? R.dist : 0, from = obj ? O.from : 'ranged';
-        if (!obj) {
-          const tg = S.lastTagged;
-          if (O.on && S._near(O.x, O.y, O.z, cam)) { range = S._dist(O.x, O.y, O.z, cam); from = O.from; }
-          else if (tg && !tg.down && !(tg.life && tg.life.state === 'dead') && S._near(tg.x, tg.y + 1.25, tg.z, cam)) { range = S._dist(tg.x, tg.y + 1.25, tg.z, cam); from = 'tagged'; }
-          else if (R.ok) range = R.dist;
-          else { S._zCand = -1; if (first) S._autoZero(player); return; }
-        }
+        const range = S._dR, from = S._dFrom;
+        if (!(range > 0)) { S._zCand = -1; if (first) S._autoZero(player); return; }
         const z = SC.autoZero(S.level, range, S.rifleId, S.scopeId, S.kind());
         if (z === null) return;
         if (z !== S._zCand) { S._zCand = z; S._zCandAt = S.time; }
         if ((first || S.time - S._zCandAt >= FOLLOW_HOLD) && (z !== S.zero || S.zeroFrom !== from)) { S.setZero(z, true); S.zeroFrom = from; }
       },
-      _near(x, y, z, cam) {
-        const dx = x - cam.pos.x, dy = y - cam.pos.y, dz = z - cam.pos.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        return d > 0 && (dx * cam.fwd.x + dy * cam.fwd.y + dz * cam.fwd.z) / d >= COS_STICK;
+      dotRange(cam) {
+        const R = S.reading, O = S._zObj, Dd = S.dot;
+        let range = 0, from = 'ranged';
+        const onDot = Dd.ok && Dd.right * Dd.right + Dd.down * Dd.down > 0.0025 && S._dotLine(cam) && DRAY.hit && DRAY.dist <= RANGE_MAX && (DRAY.what === 'person' || DRAY.what === 'thing');
+        if (onDot) {
+          S._hold(O, DRAY);
+          range = DRAY.dist; from = O.from;
+        } else if (R.ok && (R.what === 'person' || R.what === 'thing')) {
+          S._hold(O, RAY);
+          range = R.dist; from = O.from;
+        } else {
+          const tg = S.lastTagged;
+          if (O.on && S._held(O) && S._nearAim(HP.x, HP.y, HP.z, cam)) { range = S._dist(HP.x, HP.y, HP.z, cam); from = O.from; }
+          else if (tg && !tg.down && !(tg.life && tg.life.state === 'dead') && S._nearAim(tg.x, tg.y + 1.25, tg.z, cam)) { range = S._dist(tg.x, tg.y + 1.25, tg.z, cam); from = 'tagged'; }
+          else if (R.ok) range = R.dist;
+        }
+        S._dR = range > 0 && range <= RANGE_MAX ? range : 0;
+        S._dFrom = from;
+        return S._dR;
+      },
+      _hold(O, q) {
+        const who = q.what === 'person' ? S._who(q.ref) : null;
+        O.on = true; O.x = q.x; O.y = q.y; O.z = q.z; O.from = S._isTagged(q.ref) ? 'tagged' : 'ranged';
+        O.who = who;
+        if (who) { O.dx = q.x - who.x; O.dy = q.y - who.y; O.dz = q.z - who.z; }
+      },
+      _dotLine(cam) {
+        const Dd = S.dot;
+        if (!Dd.ok) return false;
+        const sy = Math.sin(cam.viewYaw), cy = Math.cos(cam.viewYaw), sp = Math.sin(cam.viewPitch), cp = Math.cos(cam.viewPitch);
+        const tu = Math.tan(-Dd.down / 1000), tr = Math.tan(Dd.right / 1000);
+        let x = sy * cp + (-sy * sp) * tu + cy * tr, y = sp + cp * tu, z = -cy * cp + (cy * sp) * tu + sy * tr;
+        const l = Math.sqrt(x * x + y * y + z * z);
+        x /= l; y /= l; z /= l;
+        S._lookAlong(cam, x, y, z, RANGE_MAX + 1, DRAY);
+        return true;
+      },
+      _who(ref) {
+        const w = TG.byRef(ref) || (ref && ref.data) || null;
+        return w && typeof w.x === 'number' && typeof w.z === 'number' && typeof w.y === 'number' ? w : null;
+      },
+      _held(O) {
+        const w = O.who;
+        if (w) { HP.x = w.x + O.dx; HP.y = w.y + O.dy; HP.z = w.z + O.dz; } else { HP.x = O.x; HP.y = O.y; HP.z = O.z; }
+        return true;
+      },
+      _inGlass(x, y, z, cam) {
+        const vx = x - cam.pos.x, vy = y - cam.pos.y, vz = z - cam.pos.z;
+        const f = vx * cam.fwd.x + vy * cam.fwd.y + vz * cam.fwd.z;
+        VQ.ok = f > 0;
+        if (!VQ.ok) return VQ;
+        const sy = Math.sin(cam.viewYaw), cy = Math.cos(cam.viewYaw), sp = Math.sin(cam.viewPitch), cp = Math.cos(cam.viewPitch);
+        VQ.right = ((cy * vx + sy * vz) / f) * 1000;
+        VQ.down = (-(-sy * sp * vx + cp * vy + cy * sp * vz) / f) * 1000;
+        return VQ;
+      },
+      _nearAim(x, y, z, cam) {
+        const q = S._inGlass(x, y, z, cam), D = S.dot;
+        if (!q.ok) return false;
+        if (q.right * q.right + q.down * q.down <= STICK_MRAD * STICK_MRAD) return true;
+        if (!D.ok) return false;
+        const a = q.right - D.right, b = q.down - D.down;
+        return a * a + b * b <= STICK_MRAD * STICK_MRAD;
+      },
+      _dotMark(cam, range) {
+        const D = S.dot;
+        if (!(range > 0)) {
+          D.ok = false; D.dist = 0;
+          D.why = RAY.cut ? 'smoke' : RAY.hit && RAY.dist > RANGE_MAX ? 'far' : 'sky';
+          return D;
+        }
+        EYE.x = cam.pos.x; EYE.y = cam.pos.y; EYE.z = cam.pos.z;
+        SC.landingMark(EYE, cam.viewYaw, cam.viewPitch, S.profile(), S.zero, S.wind, S.time, range, LM);
+        D.dist = range;
+        if (!LM.ok) { D.ok = false; D.why = 'reach'; return D; }
+        D.ok = true; D.down = LM.down; D.right = LM.right; D.why = '';
+        return D;
       },
       _dist(x, y, z, cam) { const dx = x - cam.pos.x, dy = y - cam.pos.y, dz = z - cam.pos.z; return Math.sqrt(dx * dx + dy * dy + dz * dz); },
       _isTagged(ref) {
@@ -6505,10 +6641,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         S.steps++;
         const scoped = !!(cam && cam.inScope && !S.binoculars);
         const up = !!(cam && cam.scoped && !S.binoculars);
-        const autoZero = !!CW.Difficulty.get(S.level).autoZero;
+        const lvl = CW.Difficulty.get(S.level);
+        const autoZero = !!lvl.autoZero;
+        const dotOn = up && !!lvl.landingMark;
         if (up && !S.wasScoped) S._zFirst = autoZero && !S.zeroHand;
         else if (!up && S.wasScoped) { S.zeroHand = false; S._zFirst = false; S._zCand = -1; }
         S.wasScoped = up;
+        const D = S.dot;
+        D.on = dotOn;
+        if (!dotOn) { D.ok = false; D.why = ''; }
         if (player && S.steps % REST_EVERY === 0) S.rested = S._rest(player);
         if (dt > 0) {
           S.aim.update(dt, AIMS.set(player, S.rested !== '', scoped, S.hold));
@@ -6533,13 +6674,18 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
           if (!S.run.on) { emit('bulletcam:end', { id: bl ? bl.id : 0, skipped: false }); S.runBullet = null; S.timeScale = 1; }
         } else S.timeScale = 1;
         if (cam && cam.inScope && S.steps % READ_EVERY === 0) {
-          S.look(cam, RANGE_MAX + 1, RAY);
+          S.look(cam, dotOn && scoped ? FAR_LOOK : RANGE_MAX + 1, RAY);
           const R = S.reading;
           R.ok = RAY.hit && RAY.dist <= RANGE_MAX; R.dist = R.ok ? RAY.dist : 0; R.what = RAY.what; R.ref = RAY.ref;
           if (S.binoculars && R.ok) S.lastRange = R.dist;
-          if (up && scoped && autoZero) S._follow(player, cam);
+          if (up && scoped && (autoZero || dotOn)) {
+            const range = S.dotRange(cam);
+            if (autoZero) S._follow(player, cam);
+            if (dotOn) S._dotMark(cam, range);
+          }
           S._spotter(S.binoculars && R.ok && R.what === 'person' ? R.ref : null, cam);
         } else if (!(cam && cam.inScope)) { S.reading.ok = false; S.spotLast = null; }
+        if (dt > 0) D.alpha = dotOn && D.ok ? Math.min(1, D.alpha + dt / DOT_IN) : Math.max(0, D.alpha - dt / DOT_OUT);
         if (player) S.wind.readout(player.x, player.z, S.time, player.eye, cam ? cam.yaw : 0, S.readout);
         if (S.spot.until > S.time && S.spot.ref) S._spotRead(cam);
         else if (S.spot.until >= 0 && S.spot.until <= S.time) { S.spot.until = -1; S.spot.ref = null; }
@@ -6566,6 +6712,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     };
     const SPOTR = { speed: 0, from: 0, arrow: 0, cross: 0, along: 0 };
     const POS = { x: 0, y: 0, z: 0 };
+    const HP = { x: 0, y: 0, z: 0 };
+    const VQ = { ok: false, right: 0, down: 0 };
+    const EYE = { x: 0, y: 0, z: 0, ground: SW.fast };
+    const LM = { down: 0, right: 0, time: 0, ok: false };
     const AIMS = {
       stance: 'stand', rested: false, moving: false, running: false, scoped: false, hold: false,
       set(p, rested, scoped, hold) {
@@ -6580,7 +6730,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     return S;
   }
 
-  CW.Shooting = { create, POOL, READ_EVERY, THIRD_SPREAD, DEFAULT_LOADOUT, DEFAULT_WIND };
+  CW.Shooting = { create, POOL, READ_EVERY, THIRD_SPREAD, DEFAULT_LOADOUT, DEFAULT_WIND, NO_RANGE, DOT_IN, DOT_OUT };
 })(window.CW = window.CW || {});
 ;
 (function (CW) {
@@ -6793,6 +6943,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   'use strict';
   const OF = 12;
   const DONE_FOR = 1;
+  const DONE_LINE_FOR = 4;
   const MIN_SHOW = 1.5;
   const BREATH_FOR = 1;
   const RUN_FOR = 1;
@@ -6833,8 +6984,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     L.z0 = G && G.cam ? G.cam.zoom : 0;
   }
 
+  const NB = '\u00a0';
   const STEPS = [
-    { id: 'move', text: (k) => k.w + ' ' + k.a + ' ' + k.s + ' ' + k.d + ' to walk, hold ' + k.run + ' to run, ' + k.crouch + ' to crouch, ' + k.prone + ' to go prone, then come back to the mat.',
+    { id: 'move', text: (k) => card1Text(k),
       track(G, dt) {
         const p = G.player;
         if (p.running) L.ran += dt;
@@ -6842,27 +6994,28 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         if (prone(p)) L.proned = true;
       },
       check(G) { const p = G.player; return p.distance - L.d0 >= WALK_FOR && L.ran >= RUN_FOR && L.crouched && L.proned && Math.hypot(p.x, p.z) <= MAT_R; } },
-    { id: 'scope', text: (k) => 'Move the mouse to look. ' + (k.aimHold ? 'Hold' : 'Click') + ' the right button for the scope; the wheel zooms it from 3x to 9x.',
+    { id: 'scope', text: (k) => 'Move the mouse to look. ' + (k.aimHold ? 'Hold the right button for the scope' : 'Right click for the scope (right click again to lower it)') + '; the wheel zooms it from 3x to 9x.',
       check(G) { return scoped(G) && G.cam.zoom !== L.z0; } },
-    { id: 'range', plate: 200, scopeMark: true, text: (k) => 'The amber mark shows the 200 m plate (its board reads 200). In the scope, hold the dot on it until Range beside the glass reads about 200 m, or press ' + k.tag + ' to tag it.',
+    { id: 'range', plate: 200, scopeMark: true, text: (k) => 'The amber mark shows the 200' + NB + 'm plate (its board reads 200). In the scope, hold the dot on it until Range beside the glass reads about 200' + NB + 'm, or press ' + k.tag + ' to tag it.',
       track(G) { if (onPlate(G, 200)) L.met = true; },
       tag(e) { const p = plate(200); if (p && e.target === p.target) L.met = true; },
       check() { return L.met; } },
-    { id: 'zero', plate: 250, scopeMark: true, text: (k) => 'The zero is where the dot meets the round: on Easy and Normal it follows the range of what the dot is on (on Hard, ' + k.up + ' and ' + k.down + ' set it). Hold the dot on the 250 m plate: Zero 250 m.',
+    { id: 'zero', plate: 250, scopeMark: true, text: (k) => 'On Easy and Normal the zero follows what the dot is on and a red dot shows where the round lands; on Hard, ' + k.up + ' and ' + k.down + ' set the zero. Hold the dot on the 250' + NB + 'm plate: Zero' + NB + '250' + NB + 'm.',
       check(G) { return G.shooting.zero === 250; } },
-    { id: 'breath', plate: 200, text: (k) => 'In the scope, ' + (k.breathHold ? 'hold ' : 'press ') + k.run + ' to hold your breath for up to 6 s: the Breath bar beside the glass empties and the aim steadies.',
+    { id: 'breath', plate: 200, text: (k) => 'In the scope, ' + (k.breathHold ? 'hold ' : 'press ') + k.run + ' to hold your breath for up to 6' + NB + 's: the Breath bar beside the glass empties and the aim steadies.',
       track(G, dt) { if (scoped(G) && G.shooting.aim.holding) L.held += dt; else L.held = 0; },
       check() { return L.held >= BREATH_FOR; } },
-    { id: 'fire200', plate: 200, scopeMark: true, text: (k) => 'Put the dot on the 200 m plate, ' + (k.breathHold ? 'hold ' : 'press ') + k.run + ' and click to fire.',
+    { id: 'fire200', plate: 200, scopeMark: true, text: (k) => 'Put the red dot on the 200' + NB + 'm plate, ' + (k.breathHold ? 'hold ' : 'press ') + k.run + ' and click to fire.',
       shot(e) { if (e.plate === 200) { L.hit = true; L.hit200 = true; } },
       check() { return L.hit; } },
-    { id: 'wind', plate: 400, scopeMark: true, text: () => 'The wind is on: about 6 m/s from the left, its arrow and m/s at the top right and beside the glass (on Easy a mark also shows where the round will land). Hold the dot on the 400 m plate: Zero 400 m.',
+    { id: 'wind', plate: 400, scopeMark: true, text: () => 'The wind is on: about 6' + NB + 'm/s from the left. Hold the dot on the 400' + NB + 'm plate (Zero' + NB + '400' + NB + 'm) and watch the red dot move beside it: it shows where the wind takes the round.',
       enter() { if (CW.RangeMode) CW.RangeMode.setWind(true); },
       check(G) { return G.shooting.zero === 400; } },
-    { id: 'fire400', plate: 400, scopeMark: true, text: () => 'At 400 m this wind pushes the round about 0.6 m right, 1.5 marks of the reticle: hold 1.5 marks left of the plate and fire.',
+    { id: 'fire400', plate: 400, scopeMark: true, text: () => 'Put the red dot on the 400' + NB + 'm plate and fire.',
       shot(e) { if (e.plate === 400 && CW.RangeMode.wind) L.hit = true; },
       check() { return L.hit; } },
-    { id: 'fire600', plate: 600, scopeMark: true, text: (k) => 'Go prone with ' + k.prone + ' and put the dot on the 600 m plate (Zero 600 m), then hold 2 marks left: at 600 m this wind pushes the round about 1.3 m right.',
+    { id: 'fire600', plate: 600, scopeMark: true, doneLine: 'On Hard there is no red dot: the reticle\u2019s marks, 1' + NB + 'mrad apart, are for aiming off by hand.',
+      text: (k) => 'Go prone with ' + k.prone + ', put the red dot on the 600' + NB + 'm plate and fire.',
       fired(e, G) { L.proneShots[e.id] = prone(G.player); },
       shot(e) { if (e.plate === 600 && L.proneShots[e.id] === true) L.hit = true; },
       check() { return L.hit; } },
@@ -6872,6 +7025,19 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     { id: 'seen', read: true, text: () => 'A curved mark at the screen\u2019s edge fills as a man sees you; over his head a yellow ? is Suspicious (he comes to look), an orange ? Searching (he hunts for you), a red ! Alarmed (he shoots and calls the others).' },
     { id: 'noise', read: true, text: (k) => 'Running and shots are heard (the ring at the bottom left shows how far you are heard); hold ' + k.use + ' on a body to carry it, and ' + k.use + ' at a tall bush, a crate or the sea hides it.' },
   ];
+  function card1Parts() {
+    const G = CW.Game, p = G && G.player;
+    return (p && p.distance - L.d0 >= WALK_FOR ? 1 : 0) | (L.ran >= RUN_FOR ? 2 : 0) | (L.crouched ? 4 : 0) | (L.proned ? 8 : 0);
+  }
+  function card1Text(k) {
+    const m = T.on && L.index === 0 ? card1Parts() : 0;
+    const left = [];
+    if (!(m & 1)) left.push(k.w + ' ' + k.a + ' ' + k.s + ' ' + k.d + ' to walk');
+    if (!(m & 2)) left.push('hold ' + k.run + ' to run');
+    if (!(m & 4)) left.push(k.crouch + ' to crouch');
+    if (!(m & 8)) left.push(k.prone + ' to go prone');
+    return left.length ? left.join(', ') + ', then come back to the mat.' : 'Now come back to the mat.';
+  }
   const END_TEXT = 'Training done: mission 1 is next.';
   const END_AGAIN = 'Training done.';
   const AT = { x: 0, z: 0 };
@@ -6909,12 +7075,12 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     const k = keysOf(data());
     L.note = st.any
       ? k.tag + ' tags in the binoculars: put them up with ' + k.bino + ' first.'
-      : k.tag + ' tags in the scope: ' + (k.aimHold ? 'hold' : 'click') + ' the right button first.';
+      : k.tag + ' tags in the scope: ' + (k.aimHold ? 'hold the right button first.' : 'right click for it first.');
   }
 
   const RL = { line: '' };
 
-  const MARK = { x: 0, y: 0, on: false, dist: 0, angle: 0 };
+  const MARK = { x: 0, y: 0, on: false, dist: 0, angle: 0, lift: 0 };
   const MARKS = [MARK];
 
   const ST = { on: false, step: 0, of: OF, id: '', text: '', done: false, read: false, end: false, canSkip: false, first: false, shown: false, note: '' };
@@ -6973,7 +7139,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         if (st.track) st.track(G, dt);
         if (!L.met && st.check(G)) L.met = true;
         if (L.met && L.t - L.cardAt >= MIN_SHOW) L.passedAt = L.t;
-      } else if (L.t - L.passedAt >= DONE_FOR) T._next();
+      } else if (L.t - L.passedAt >= (st.doneLine ? DONE_LINE_FOR : DONE_FOR)) T._next();
     },
     _next() {
       L.index++;
@@ -7018,12 +7184,12 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       ST.canSkip = T.canSkip();
       ST.first = L.first;
       ST.shown = L.shown;
-      const key = ST.on ? L.index : -1;
+      const key = !ST.on ? -1 : L.index === 0 ? 100 * (1 + card1Parts()) : L.index;
       if (fresh || key !== L.textKey) { L.textKey = key; ST.text = !ST.on ? '' : st ? T.text(L.index) : L.first ? END_TEXT : END_AGAIN; RL.line = ''; }
       const G = CW.Game, r = G && G.shooting ? G.shooting.rifle : null;
       const empty = !!(r && r.mag === 0 && !r.reloading && r.total() > 0);
       if (empty && !RL.line) RL.line = keysOf(data()).reload + ' to reload.';
-      ST.note = !(ST.on && st && !st.read) ? '' : empty ? RL.line : L.note;
+      ST.note = !(ST.on && st && !st.read) ? '' : ST.done && st.doneLine ? st.doneLine : empty ? RL.line : L.note;
       return ST;
     },
     text(i, save) {
@@ -7033,9 +7199,13 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     hud(st, project, v, w, h) {
       const s = T.on ? STEPS[L.index] : null, p = s && s.plate ? plate(s.plate) : null;
       if (!p || !v || !v.pos) return false;
+      const R = CW.Targets ? CW.Targets.PLATE_R : 0.25, qt = project(v, w, h, p.x, p.y + R, p.z), topOn = qt.on, topY = qt.y;
       const m = MARK, q = project(v, w, h, p.x, p.y, p.z);
       m.dist = p.dist;
-      if (q.on && q.x > 24 && q.x < w - 24 && q.y > 24 && q.y < h - 24) { m.x = q.x; m.y = q.y; m.on = true; m.angle = 0; } else {
+      if (q.on && q.x > 24 && q.x < w - 24 && q.y > 24 && q.y < h - 24) {
+        m.x = q.x; m.y = q.y; m.on = true; m.angle = 0;
+        m.lift = topOn ? Math.max(0, q.y - topY) : 0;
+      } else {
         const dx = p.x - v.pos.x, dz = p.z - v.pos.z;
         let a = Math.atan2(dx, -dz) - v.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
         m.x = w / 2 + Math.sin(a) * (w / 2 - 40); m.y = h / 2 - Math.cos(a) * (h / 2 - 40); m.on = false; m.angle = a;
@@ -10973,6 +11143,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     else {
       const sp = def.start.place ? placeXZ(def, def.start.place) : def.start;
       if (!sp || !inside(sp.x, sp.z)) bad('the start is not a place inside the map');
+      if (def.start.floor !== undefined) {
+        const c = (def.climbs || []).find((x) => x && x.id === def.start.floor), q = def.places && def.places[def.start.place];
+        if (!c || !q || !Array.isArray(c.box) || q.x < c.box[0] || q.x > c.box[2] || q.z < c.box[1] || q.z > c.box[3] || Math.abs(q.h - c.h) > 0.5) bad('start.floor must name a climb whose floor holds the start\'s place');
+      }
     }
     for (const lv of R.IDS) if (!(isPlain(def.par) && num(def.par[lv]) && def.par[lv] > 0)) bad('par.' + lv + ' must be seconds (spec 12.5)');
     if (!(isPlain(def.pay) && num(def.pay.main) && def.pay.main > 0 && num(def.pay.optional) && def.pay.optional > 0)) bad('pay needs main and optional (first completion on Normal)');
@@ -12454,6 +12628,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const speaker = (id) => ({ name: CAST[id].name, colour: CAST[id].colour });
 
   const PT = [
+    ['ot_east', 880, 420, 56, ['route', 'cover']],
     ['wm_in', 1260, 330, 112, 'search', 10], ['wm_yard', 1242, 336, 110, 'route'], ['h_wm', 1248, 348, 111, 'hide'],
     ['c_wm', 1253, 323, 112, 'cover'], ['rr_1', 1300, 316, 110, 'route'], ['rr_2', 1396, 292, 106, 'route'],
     ['wm_up', 1259, 331, 116, 'cover', 10],
@@ -12466,7 +12641,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['ct_foot', 640, 692, 40, 'route', 9], ['ct_deck', 640, 690, 56, 'search', 9],
     ['sqr_c', 625, 684, 40, 'route'], ['c_fountain', 629, 690, 40, 'cover'], ['p_square', 620, 676, 40, 'post'],
     ['sqr_n', 622, 694, 40, 'route'], ['sqr_w', 610, 679, 40, 'route'],
-    ['ms_5', 600, 670, 37, 'route'], ['p_roof2', 602, 648, 46, 'post', 13], ['ms_4', 572, 658, 29, 'route'], ['h_bin2', 586, 666, 33, 'hide'],
+    ['ms_5', 600, 670, 37, 'route'], ['p_roof2', 641, 668, 46, 'post', 13], ['ms_4', 572, 658, 29, 'route'], ['h_bin2', 586, 666, 33, 'hide'],
     ['ms_3', 538, 640, 20, 'route'], ['c_wall', 540, 648, 15, 'cover'], ['ms_2', 505, 622, 8, 'route'], ['h_bin1', 498, 630, 5, 'hide'],
     ['s_alley', 500, 600, 10, 'search'], ['ms_1', 478, 612, 6, 'route'],
     ['st_4', 596, 696, 36, 'route'], ['st_3', 556, 696, 27, 'route'], ['s_steps', 530, 698, 21, 'search'], ['st_2', 510, 692, 15, 'route'], ['st_1', 466, 688, 5, 'route'],
@@ -12507,9 +12682,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const CHAINS = [
     ['rr_2', 'rr_1', 'wm_yard', 'tr_8', 'tr_7', 'tr_6', 'tr_5', 'ov', 'tr_4', 'tr_3', 'tr_2', 'tr_1', 'sqr_e', 'sqr_c', 'sqr_w', 'ms_5', 'ms_4', 'ms_3', 'ms_2', 'ms_1', 'q_7'],
     ['wm_yard', 'wm_in'], ['wm_in', 'wm_up'], ['wm_yard', 'h_wm'], ['wm_yard', 'c_wm'], ['tr_8', 'ot_6', 'ot_5', 'ot_4', 'tr_5'], ['tr_7', 'h_ot3'], ['tr_6', 'ot_5'],
-    ['ov', 'c_ov'], ['ov', 'h_ot1'], ['ov', 'ot_3', 'ot_2', 'tr_4'], ['tr_3', 'ot_1', 'ot_7', 'tr_2'], ['tr_2', 'h_ot2'],
+    ['ov', 'c_ov'], ['ov', 'h_ot1'], ['ov', 'ot_3', 'ot_2', 'tr_4'], ['ot_east', 'ot_3'], ['tr_3', 'ot_1', 'ot_7', 'tr_2'], ['tr_2', 'h_ot2'],
     ['sqr_e', 'th_door', 'th_in'], ['sqr_e', 'ct_foot', 'ct_deck'], ['sqr_c', 'c_fountain'], ['sqr_w', 'p_square'], ['sqr_c', 'sqr_n'],
-    ['ms_5', 'p_roof2'], ['ms_4', 'h_bin2'], ['ms_3', 'c_wall'], ['ms_2', 'h_bin1'], ['ms_2', 's_alley', 'ln_1'],
+    ['sqr_e', 'p_roof2'], ['ms_4', 'h_bin2'], ['ms_3', 'c_wall'], ['ms_2', 'h_bin1'], ['ms_2', 's_alley', 'ln_1'],
     ['sqr_n', 'st_4', 'st_3', 'st_2', 'st_1', 'q_9'], ['st_2', 's_steps'],
     ['ms_2', 'ln_1', 'ln_2', 'ts_1', 'ts_2', 'ts_3', 'se_0'], ['ln_1', 'h_lane'], ['ms_1', 'al_of'],
     ['cr_edge', 'cr_3', 'cr_2', 'cr_1', 'se_0', 'se_1', 'q_1'], ['se_1', 'sq_e'], ['se_0', 'p_south'], ['se_0', 'c_south'], ['cr_1', 'h_rocks'],
@@ -12563,7 +12738,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     { id: 'ice_gunman_2', type: 'rifleman', look: 'saltroad', at: 'ice_p2', facing: 265 },
     { id: 'look_market_tower', type: 'lookout', look: 'saltroad', at: 'mk_tower_top', facing: 110, arc: 70 },
     { id: 'look_roof_quay', type: 'lookout', look: 'saltroad', at: 'p_roof1', facing: 95, arc: 60 },
-    { id: 'look_roof_town', type: 'lookout', look: 'saltroad', at: 'p_roof2', facing: 105, arc: 60 },
+    { id: 'look_roof_town', type: 'lookout', look: 'saltroad', at: 'p_roof2', facing: 105, arc: 60, movedFrom: [602, 648, 46] },
     { id: 'look_breakwater', type: 'lookout', look: 'saltroad', at: 'p_bw', facing: 115, arc: 60 },
     { id: 'rusk', type: 'named', named: true, look: 'rusk', weapon: 'pistol', arrives: 'rusk_arrives', at: 'mk_yard', route: 'rusk_loop', safe: 'of_in' },
     { id: 'escort_1', type: 'escort', look: 'escort', arrives: 'rusk_arrives', escortOf: 'rusk', at: 'mk_yard', alarmPost: 'of_win_w', hold: BW_HOLD },
@@ -12585,13 +12760,14 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm1', number: 1, name: 'Port Pelloro', act: 1, day: 1,
     map: { w: 1400, d: 1100 },
-    start: { clock: 5 + 40 * H, place: 'windmill', facing: 285 },
-    par: { easy: 1500, normal: 1500, hard: 1500 },
+    start: { clock: 5 + 40 * H, place: 'terrace_east', facing: 287 },
+    par: { easy: 1800, normal: 1800, hard: 1800 },
     pay: { main: 2500, optional: 600 },
     wind: { from: 247.5, base: 3, gust: 1, zones: [] },
     masks: 1,
 
     places: {
+      terrace_east: { x: 880, z: 420, h: 56, name: 'the olive terraces above the town' },
       windmill: { x: 1260, z: 330, h: 112, spec: [1260, 330, 112], name: 'the ruined windmill' },
       windmill_loft: { x: 1259, z: 331, h: 116, spec: [1260, 330, 112], name: 'the windmill\'s broken upper floor' },
       olive_terrace: { x: 922, z: 471, h: 62, spec: [930, 470, 62], name: 'the olive terrace overlook' },
@@ -12689,8 +12865,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     radio: [
       { id: 'fl_1', who: 'nell', text: 'Port Pelloro, Crosswind. Fog on the water, and one trawler at the fuel dock.' },
       { id: 'fl_2', who: 'thale', text: 'Confirm the cargo, remove Rusk, get out. Quietly, if you can manage it.' },
-      { id: 'fl_3', who: 'nell', text: 'You\'re on the windmill ridge. Everything below you is theirs until sunrise.' },
-      { id: 'r_start', who: 'nell', text: 'Radio check. I\'m on this channel the whole way, Crosswind.', when: { on: 'start', delay: 3 }, unless: { on: 'objective', id: 'find_trawler' } },
+      { id: 'fl_3', who: 'nell', text: 'You\'re on the olive terraces above the town. Everything below you is theirs until sunrise.' },
+      { id: 'r_start', who: 'nell', text: 'Radio check, Crosswind. The trawler first: the Cassa Bell at the fuel dock, 560 metres, straight ahead.', when: { on: 'start', delay: 3 }, unless: { on: 'objective', id: 'find_trawler' } },
       { id: 'r_trawler_hint', who: 'nell', text: 'Find the trawler first. She\'s the Cassa Bell. From up there the fog won\'t hide her.', when: { on: 'start', delay: 20 }, unless: { on: 'objective', id: 'find_trawler' } },
       { id: 'r_trawler', who: 'nell', text: 'That\'s her. Low in the water and no nets out. That\'s not fish.', when: { on: 'objective', id: 'find_trawler' } },
       { id: 'r_crates_hint', who: 'nell', text: 'They\'re moving her load into the fish market yard. Green crates among the white ones. Tag three.', when: { on: 'objective', id: 'find_trawler', delay: 6 }, unless: { on: 'objective', id: 'confirm_cargo' } },
@@ -12729,10 +12905,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'tip_binoculars', text: 'B for the binoculars. They read the distance to whatever is in the middle.', key: 'B', when: { on: 'start', delay: 10 }, unless: { on: 'objective', id: 'find_trawler' } },
       { id: 'tip_stance', text: 'C to crouch, Z to go prone. Low is quiet and hard to see.', key: 'C', when: { on: 'start', delay: 45 } },
       { id: 'tip_tag', text: 'Q tags what the binoculars or the scope are on.', key: 'Q', when: { on: 'objective', id: 'find_trawler', delay: 3 }, unless: { on: 'objective', id: 'confirm_cargo' } },
-      { id: 'tip_scope', text: 'Hold the right button for the scope. Hold the dot on him: the zero follows the range. Then hold Shift.', key: 'Right button', levels: ['easy', 'normal'], when: { on: 'objective', id: 'eliminate_rusk', state: 'open' }, unless: { on: 'eliminate', target: 'rusk' } },
-      { id: 'tip_scope_hard', text: 'Hold the right button for the scope. Up and Down set the zero to the range.', key: 'Right button', levels: ['hard'], when: { on: 'objective', id: 'eliminate_rusk', state: 'open' }, unless: { on: 'eliminate', target: 'rusk' } },
-      { id: 'tip_breath', text: 'In the scope, hold Shift to hold your breath and steady the aim.', key: 'Shift', when: { on: 'objective', id: 'eliminate_rusk', state: 'open' }, unless: { on: 'eliminate', target: 'rusk' } },
-      { id: 'tip_miss', text: 'Missed? Hold the dot on him so the zero follows, hold Shift, and aim off into the wind by the marks.', key: 'Shift', levels: ['easy', 'normal'], when: { on: 'miss' } },
+      { id: 'tip_scope', text: 'Right click for the scope. Put the red dot on him, hold Shift, then fire.', key: 'Right click', levels: ['easy', 'normal'], when: { on: 'start', delay: 20 }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_scope_hard', text: 'Right click for the scope. Up and Down set the zero to his range.', key: 'Right click', levels: ['hard'], when: { on: 'start', delay: 20 }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_breath', text: 'In the scope, hold Shift to hold your breath and steady the aim.', key: 'Shift', when: { on: 'start', delay: 21 }, unless: { on: 'eliminate', target: 'rusk' } },
+      { id: 'tip_miss', text: 'Missed? Put the red dot on him, not the centre, and hold Shift.', key: 'Shift', levels: ['easy', 'normal'], when: { on: 'miss' } },
       { id: 'tip_reload', text: 'The magazine is empty: R to reload.', key: 'R', when: { on: 'empty' } },
       { id: 'tip_wind', text: 'Read the wind: the readout at the top right shows it where you stand; flags and smoke show it far off.', key: '', levels: ['easy', 'normal'], when: { on: 'objective', id: 'confirm_cargo', delay: 80 } },
       { id: 'tip_wind_hard', text: 'Read the wind: flags, smoke and the grass show which way and how hard it blows, near and far.', key: '', levels: ['hard'], when: { on: 'objective', id: 'confirm_cargo', delay: 80 } },
@@ -12819,8 +12995,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 18, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[150, 960, 70], [330, 700, 55], [470, 560, 45], [700, 620, 80], [1000, 450, 120], [1230, 345, 118]],
-      lookAt: [[330, 520, 1], [440, 560, 4], [476, 636, 5], [640, 690, 50], [930, 470, 62], [1260, 330, 113]],
+      path: [[150, 960, 70], [330, 700, 55], [470, 560, 45], [700, 620, 80], [966, 394, 96], [904, 413, 71]],
+      lookAt: [[330, 520, 1], [440, 560, 4], [476, 636, 5], [640, 690, 50], [930, 470, 62], [880, 420, 57]],
     },
     endCard: {
       picture: 'Rusk\'s phone face up on the boathouse table at night, the screen lit, a mug beside it',
@@ -12922,9 +13098,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'windmill', circle: [1260, 330, 5], floor: 112, height: 12, roof: 'none', room: 10, doors: [[1255, 330]], note: 'a ruin: no sails, no cap; a ladder inside to a broken upper floor at h 116, whose west and north-west wall is down to a sill (the view down to the town)' },
       { id: 'lighthouse', circle: [180, 880, 2.5], floor: 8, height: 14, roof: 'lamp', note: 'its lamp out since the coup' },
       { id: 'fog_horn_house', box: [188, 866, 194, 872], floor: 4, height: 3, roof: 'flat' },
+      { id: 'square_house', box: [638, 665, 642.5, 671], floor: 40, height: 6, roof: 'flat', room: 13, note: 'a two-storey house at the town hall square\'s south-east corner, beside the town hall; a lookout on its flat roof at h 46' },
     ],
     houses: [
-      { road: 'main_street', from: 1, to: 6, sides: 'both', spacing: 10, depth: 9, storeys: [2, 3], seed: 11, clear: ['windmill_office'] },
+      { road: 'main_street', from: 1, to: 4, sides: 'both', spacing: 10, depth: 9, storeys: [2, 3], seed: 11, clear: ['windmill_office'] },
       { road: 'stair_lane', from: 1, to: 5, sides: 'both', spacing: 9, depth: 8, storeys: [2, 3], seed: 12 },
       { road: 'town_lane', from: 0, to: 4, sides: 'both', spacing: 11, depth: 9, storeys: [2, 2], seed: 13, clear: ['windmill_office', 'terrace_market'] },
       { road: 'quay_road', from: 6, to: 8, sides: 'east', spacing: 12, depth: 10, storeys: [2, 3], seed: 14 },
@@ -12972,9 +13149,11 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const speaker = (id) => ({ name: CAST[id].name, colour: CAST[id].colour });
 
   const PT = [
+    ['wr_view', 420, 960, 596, ['route', 'cover']],
+    ['wr_d1', 355, 897, 591.2, 'route'], ['wr_d2', 290, 833, 572.2, 'route'],
     ['start', 100, 420, 702, 'route'], ['h_start', 104, 430, 702.2, 'hide'],
     ['rt_1', 92, 500, 709, 'route'], ['rt_2', 84, 600, 718, 'route'], ['rt_3', 94, 690, 731, 'route'],
-    ['perch', 110, 760, 742, 'cover', 9], ['h_perch', 100, 764, 740, 'hide'],
+    ['perch', 110, 760, 742, 'cover', 9], ['h_perch', 100, 764, 739.2, 'hide'],
     ['gp_1', 140, 820, 713, 'route'], ['gp_2', 170, 750, 664, 'route'], ['gp_3', 195, 840, 615, 'route'],
     ['gp_4', 225, 770, 571, 'route'], ['gp_5', 250, 730, 547.7, 'route'], ['gp_6', 300, 680, 551.1, 'route'], ['gp_7', 350, 660, 568.2, 'route'],
     ['gp_8', 376, 652, 582, 'route'], ['gp_9', 395, 650, 600, 'route'], ['st_1', 425, 700, 568, 'route'], ['st_2', 450, 650, 535, 'route'],
@@ -13002,6 +13181,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['k_tunnel', 823, 1122.6, 455, 'route'], ['door', 820, 1132, 455, 'door'],
     ['st_in', 820, 1144, 455, 'route', 2], ['steel', 820, 1166, 455, ['search', 'hide'], 2],
     ['hr_8', 900, 800, 450, 'route'], ['hr_9', 1090, 815, 460, 'route'], ['dep', 1135, 820, 480, 'route'],
+    ['rr_0', 1170, 840, 480, 'route'],
     ['p_dep1', 1150, 836, 480, 'post'], ['p_dep2', 1160, 806, 480, 'post'], ['dr_hut', 1170, 822, 480, 'search', 6], ['h_dep', 1142, 802, 480, 'hide'],
     ['rr_1', 1195, 870, 497, 'route'], ['rr_2', 1250, 950, 540, 'route'], ['rr_3', 1290, 1040, 590, 'route'], ['rr_4', 1282, 1110, 616, 'route'],
     ['mast', 1250, 1140, 640, 'route'], ['p_mast1', 1240, 1160, 640, 'post'], ['p_mast2', 1262, 1140, 640, 'post'],
@@ -13022,10 +13202,11 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['hr_5', 'p_ramp'], ['hr_5', 'or_1', 'k_terrace', 'of_door', 'of_in', 'of_safe'], ['k_terrace', 'or_n', 'hr_7'], ['hr_5', 'k_crusher'],
     ['tj', 'p_tj1'], ['tj', 'p_tj2'], ['tj', 'h_tj'],
     ['hr_6', 'hr_8', 'hr_9', 'dep', 'dr_hut'], ['dep', 'p_dep1'], ['dep', 'p_dep2'], ['dep', 'h_dep'],
-    ['dep', 'rr_1', 'rr_2', 'rr_3', 'rr_4', 'mast', 'rr_5', 'cable'], ['mast', 'p_mast1'], ['mast', 'p_mast2'], ['mast', 'mast_hut'],
+    ['dep', 'rr_0', 'rr_1', 'rr_2', 'rr_3', 'rr_4', 'mast', 'rr_5', 'cable'], ['mast', 'p_mast1'], ['mast', 'p_mast2'], ['mast', 'mast_hut'],
     ['cable', 'p_cable'], ['cable', 'cable_op'], ['cable', 'np_1', 'np_2', 'p_north'],
-    ['entr', 'sw_1', 'sw_2', 'wr_1', 'wr_2', 'wr_3'], ['sw_1', 'p_look_s'], ['rr_2', 'p_look_e'],
-    ['h_perch', 'gp_1', 'gp_2', 'gp_3', 'gp_4', 'gp_5', 'gp_6', 'gp_7', 'gp_8', 'gp_9', 'st_1', 'st_2', 'st_3', 'st_4', 'st_5', 'hr_4'],
+    ['entr', 'sw_1', 'sw_2', 'wr_1', 'wr_2', 'wr_3', 'wr_view'], ['sw_1', 'p_look_s'], ['rr_2', 'p_look_e'],
+    ['wr_view', 'wr_d1', 'wr_d2', 'gp_4'],
+    ['perch', 'gp_1', 'gp_2', 'gp_3', 'gp_4', 'gp_5', 'gp_6', 'gp_7', 'gp_8', 'gp_9', 'st_1', 'st_2', 'st_3', 'st_4', 'st_5', 'hr_4'],
   ];
   const ROUTES = [
     { id: 'kessin_loop', stops: ['k_terrace', 'k_crusher', 'k_tunnel'], waits: [180, 180, 180], loop: true },
@@ -13090,13 +13271,14 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm2', number: 2, name: 'The Tamrek Quarry', act: 1, day: 4,
     map: { w: 1500, d: 1500 },
-    start: { clock: 12 + 10 * H, place: 'ridge_trail', facing: 10 },
-    par: { easy: 1800, normal: 1800, hard: 1800 },
+    start: { clock: 12 + 10 * H, place: 'west_rim_view', facing: 67 },
+    par: { easy: 3000, normal: 3000, hard: 3000 },
     pay: { main: 3000, optional: 600 },
     wind: { from: 0, base: 6, gust: 3, gustEvery: [4, 7], zones: [{ name: 'the gorge', x0: 150, x1: 300, z0: 0, z1: 1500, from: 180, speed: 9 }] },
     masks: 2,
 
     places: {
+      west_rim_view: { x: 420, z: 960, h: 596, name: 'the west rim above the bowl' },
       ridge_trail: { x: 100, z: 420, h: 702, spec: [100, 420, 705], name: 'the west ridge trail' },
       west_ridge_perch: { x: 110, z: 760, h: 742, spec: [110, 760, 742], name: 'the west ridge perch' },
       kessin_terrace: { x: 760, z: 600, h: 462, spec: [760, 600, 462], name: 'Kessin\'s office terrace' },
@@ -13188,8 +13370,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     radio: [
       { id: 'fl_1', who: 'nell', text: 'The Tamrek Quarry. A white bowl, a crusher, and an old mine tunnel in the back wall.' },
       { id: 'fl_2', who: 'thale', text: 'Kessin keeps the Salt Road\'s stock in that tunnel. Find the door first, then her.' },
-      { id: 'fl_3', who: 'nell', text: 'You\'re on the west ridge, Crosswind. The gorge below you blows its own way.' },
-      { id: 'r_start', who: 'nell', text: 'The perch is up the trail to your north. From there you can see most of the bowl.', when: { on: 'start', delay: 4 }, unless: { on: 'reach', area: 'perch_area' } },
+      { id: 'fl_3', who: 'nell', text: 'You\'re on the quarry\'s west rim, Crosswind. The gorge behind you blows its own way.' },
+      { id: 'r_start', who: 'nell', text: 'The armoured door first, in the dark tunnel mouth, 455 metres straight ahead: tag it. The perch is across the gorge to your south-west.', when: { on: 'start', delay: 4 }, unless: { on: 'reach', area: 'perch_area' } },
       { id: 'r_store_hint', who: 'nell', text: 'The tunnel is in the back wall, north side of the bowl. Tag the armoured door: binoculars or the drone.', when: { on: 'start', delay: 30 }, unless: { on: 'objective', id: 'find_store' } },
       { id: 'r_wind', who: 'nell', text: 'Two winds today: the north wind over the bowl, and the gorge blowing up from the south under you.', when: { on: 'reach', area: 'perch_area' } },
       { id: 'r_path', who: 'nell', text: 'There\'s an old quarrymen\'s path below your rock: down into the gorge, then a stair into the bowl\'s west side.', when: { on: 'reach', area: 'perch_area', delay: 9 } },
@@ -13206,7 +13388,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'r_store_down', who: 'nell', text: 'That\'s the store gone up. Nothing in there is going to anyone now.', when: { on: 'objective', id: 'destroy_store' } },
       { id: 'r_store_thale2', who: 'thale', text: 'Well done. Get out of there.', when: { on: 'objective', id: 'destroy_store', delay: 2 }, unless: { on: 'objective', id: 'extract' } },
       { id: 'r_truck_shut', who: 'nell', text: 'The truck went up against a shut door. The store\'s still in there: the charge, then.', when: { on: 'event', id: 'truck_burns', delay: 4 }, unless: { on: 'objective', id: 'destroy_store' } },
-      { id: 'r_out', who: 'nell', text: 'Three ways out: back down the ridge trail, the ore cable car on the north-east rim, or the culvert on the valley road.', when: { all: [{ on: 'objective', id: 'eliminate_kessin' }, { on: 'objective', id: 'destroy_store' }], delay: 8 } },
+      { id: 'r_out', who: 'nell', text: 'Three ways out: down the west ridge trail, the ore cable car on the north-east rim, or the culvert on the valley road.', when: { all: [{ on: 'objective', id: 'eliminate_kessin' }, { on: 'objective', id: 'destroy_store' }], delay: 8 } },
       { id: 'r_ledger', who: 'nell', text: 'Her ledger\'s in the safe in her office. The key\'s on her, or find where she wrote the code.', when: { on: 'reach', area: 'office_area' }, unless: { on: 'objective', id: 'kessin_ledger' } },
       { id: 'r_ledger_done', who: 'nell', text: 'Got it. Buyers, dates, crate counts. Seawall will be up all night with this.', when: { on: 'objective', id: 'kessin_ledger' } },
       { id: 'r_mast', who: 'nell', text: 'Two junction boxes on that mast. Kill both and their radio\'s dead: no truck comes up the valley.', when: { on: 'objective', id: 'radio_mast', state: 'active' }, unless: { on: 'objective', id: 'radio_mast' } },
@@ -13293,8 +13475,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 20, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[760, 10, 470], [710, 320, 520], [700, 700, 540], [820, 980, 530], [450, 900, 640], [150, 520, 760]],
-      lookAt: [[700, 300, 445], [650, 700, 470], [820, 1120, 460], [820, 1120, 460], [225, 700, 520], [100, 420, 704]],
+      path: [[760, 10, 470], [710, 320, 520], [700, 700, 540], [820, 980, 530], [337, 925, 636], [397, 950, 611]],
+      lookAt: [[700, 300, 445], [650, 700, 470], [820, 1120, 460], [820, 1120, 460], [225, 700, 520], [420, 960, 597]],
     },
     endCard: K.endCard,
     ambience: { id: 'm2_quarry', bed: 'dry wind and dust in the quarry bowl; the crusher\'s rumble near the plant', masks: ['quarry blast', 'crusher plant'] },
@@ -13384,6 +13566,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         { id: 'mast_knoll', circle: [1250, 1150, 22], h: 640, edge: 10 },
         { id: 'cable_yard', circle: [1300, 1250, 16], h: 612, edge: 8 },
         { id: 'culvert_bank', circle: [760, 30, 14], h: 400, edge: 8 },
+        { id: 'gp_turn_1', circle: [140, 820, 3], h: 713, edge: 1, note: 'the gorge path\'s upper hairpin, a landing cut into the face' },
+        { id: 'gp_turn_2', circle: [170, 750, 3], h: 664, edge: 1, note: 'the gorge path\'s middle hairpin' },
+        { id: 'gp_turn_3', circle: [195, 840, 3], h: 615, edge: 1, note: 'the gorge path\'s lower hairpin' },
       ],
       terraces: { outline: [[430, 330], [1340, 330], [1390, 420], [1220, 600], [1200, 1180], [480, 1180], [420, 900], [420, 500]], step: 12, wall: 'cut rock' },
       structures: [],
@@ -13394,15 +13579,18 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'office_ramp', width: 5, surface: 'gravel', points: [[700, 600, 450], [730, 590, 455], [744, 594, 462]] },
       { id: 'terrace_north', width: 5, surface: 'gravel', points: [[760, 900, 450], [765, 652, 451], [764, 630, 462]] },
       { id: 'depot_road', width: 8, surface: 'gravel', points: [[720, 760, 450], [900, 800, 450], [1090, 815, 460], [1125, 820, 480]] },
-      { id: 'rim_road', width: 7, surface: 'gravel', points: [[1170, 840, 482], [1195, 870, 497], [1250, 950, 540], [1290, 1040, 590], [1282, 1110, 616], [1260, 1135, 636]] },
-      { id: 'cable_track', width: 4, surface: 'gravel', points: [[1260, 1165, 636], [1280, 1205, 622], [1298, 1238, 612]] },
+      { id: 'rim_road', width: 7, surface: 'gravel', points: [[1170, 840, 480], [1195, 870, 497], [1250, 950, 540], [1290, 1040, 590], [1282, 1110, 616], [1260, 1135, 640]] },
+      { id: 'cable_track', width: 4, surface: 'gravel', points: [[1260, 1165, 640], [1280, 1205, 622], [1298, 1238, 612]] },
       { id: 'north_rim_path', width: 3, surface: 'earth', points: [[1300, 1262, 612], [1180, 1290, 606], [1000, 1300, 604], [900, 1290, 604]] },
       { id: 'west_rim_road', width: 6, surface: 'gravel', points: [[700, 300, 445], [600, 330, 520], [440, 320, 585], [400, 520, 600], [392, 720, 600], [410, 940, 600]] },
       { id: 'ridge_trail', width: 2, surface: 'earth', points: [[6, 744, 684], [58, 748, 712], [110, 760, 742], [94, 690, 731], [84, 600, 718], [92, 500, 709], [100, 420, 702]] },
-      { id: 'ridge_north', width: 2, surface: 'earth', points: [[110, 760, 742], [108, 880, 736], [112, 1060, 725], [112, 1220, 712], [108, 1340, 700]] },
+      { id: 'ridge_north', width: 2, surface: 'earth', points: [[110, 760, 742], [109.83, 770, 737.6], [109.25, 805, 736.5], [108.67, 840, 738.2], [108, 880, 736], [112, 1060, 725], [112, 1220, 712], [108, 1340, 700]] },
       { id: 'south_trail', width: 1.5, surface: 'earth', points: [[100, 420, 702], [118, 335, 690], [152, 300, 650], [128, 245, 655], [172, 205, 560], [150, 140, 590], [200, 112, 450], [225, 66, 414]] },
       { id: 'watchtower_path', width: 1.5, surface: 'earth', points: [[1250, 46, 397], [1330, 110, 440], [1395, 190, 560], [1416, 252, 610]] },
-      { id: 'gorge_path', width: 2, surface: 'earth', points: [[100, 764, 740], [140, 820, 713], [170, 750, 664], [195, 840, 615], [225, 770, 571], [250, 730, 547.7], [300, 680, 551.1], [350, 660, 568.2]] },
+      { id: 'gorge_path', width: 2, surface: 'earth', points: [[110, 760, 742], [115.37, 770.73, 735.6],
+        [138.66, 817.32, 713], [141.18, 817.24, 713], [168.82, 752.76, 664], [170.8, 752.89, 664],
+        [194.2, 837.11, 615], [196.18, 837.24, 615], [225, 770, 571], [250, 730, 547.7], [300, 680, 551.1], [350, 660, 568.2]] },
+      { id: 'rim_path', width: 2, surface: 'earth', points: [[290, 833, 572.2], [239.7, 784.3, 566.3], [225, 770, 571]] },
       { id: 'quarry_stair', width: 2.5, surface: 'steps', points: [[350, 660, 568.2], [376, 652, 582], [395, 650, 600], [425, 700, 568], [450, 650, 535], [466, 702, 500], [478, 652, 465], [492, 684, 450]] },
     ],
     buildings: [
@@ -13461,6 +13649,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const key = (who, text) => K.key.find((l) => l.who === who && l.text === text).text;
 
   const PT = [
+    ['wt_start', 183, 750, 192, 'route'],
     ['hill', 600, 60, 150, 'search'], ['hill_c', 600, 67, 150, ['cover', 'post']], ['h_hill', 591, 54, 150, 'hide'], ['hc_1', 600, 150, 139, 'route'], ['hs_1', 600, 25, 145, 'hide'],
     ['wf_1', 540, 100, 143, 'route'], ['wf_2', 460, 150, 135, 'route'], ['ef_1', 660, 100, 145, 'route'], ['ef_2', 750, 165, 138, 'route'],
     ['vr_w0', 4, 190, 118, 'route'], ['vr_w1', 200, 196, 124, 'route'], ['vr_w2', 400, 206, 129, 'route'], ['h_vrw', 396, 197, 130.3, 'hide'],
@@ -13541,7 +13730,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['pier_foot', 'car_pier'], ['pier_foot', 'lp_1', 'lp_2', 'lp_3'], ['lp_1', 'h_lp'],
     ['car_top', 'lr_0', 'lr_1', 'lr_2', 'lr_3', 'lr_4', 'lr_5', 'car_pier'], ['pool_w', 'ter_e'],
     ['cy_w', 'gw_1', 'gw_2', 'gz_e', 'gz', 'gz_w', 'wg_w'], ['gz', 'gz_s1'], ['gz', 'gz_s2'], ['gz', 'gz_s3'], ['gz_e', 'h_gz'], ['gz_e', 'nl_1', 'kg_w'],
-    ['vr_w2', 'wv_1', 'wv_2', 'wv_3', 'wv_4', 'gz_w'], ['wv_4', 'c_wv4'], ['wv_2', 'wt_1', 'wt_2', 'wt_3', 'wt_foot', 'wt_top', 'wt_gal'], ['wt_foot', 'h_wt'], ['wt_3', 'wg_w'],
+    ['vr_w2', 'wv_1', 'wv_2', 'wv_3', 'wv_4', 'gz_w'], ['wv_4', 'c_wv4'], ['wv_2', 'wt_1', 'wt_2', 'wt_3', 'wt_foot', 'wt_top', 'wt_gal'], ['wt_foot', 'h_wt'], ['wt_3', 'wg_w'], ['wt_start', 'wt_foot'],
     ['vr_e2', 'ev_1', 'ev_2', 'gen_door', 'gen_in', 'gen_sw'], ['gen_in', 'gen_wall_p'], ['gen_door', 'p_gen'], ['gen_door', 'gen_n', 'pool_s'], ['gen_door', 'h_gen'], ['lr_1', 'es_1', 'es_2', 'gen_n'], ['ev_2', 'gen_s', 'gen_sw2', 'gen_w', 'gen_door'], ['gen_s', 'vp_1', 'vp_2', 'rp_1'], ['ev_1', 'dove_foot', 'dove_top'],
     ['lr_3', 'ex_1', 'rp_1', 'rp_2', 'rp_3', 'lodge_porch'], ['vr_e4', 'lt_1', 'lt_2', 'lt_3', 'lt_4', 'lodge_door', 'lodge_in'], ['lt_1', 'vr_e3'], ['lt_4', 'lodge_porch'], ['lodge_porch', 'lodge_door'], ['lt_2', 'h_lt'],
   ];
@@ -13642,8 +13831,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm3', number: 3, name: 'The Montevar Estate', act: 1, day: 9,
     map: { w: 1200, d: 1200 },
-    start: { clock: 19 + 40 * H, place: 'south_hill', facing: 0 },
-    par: { easy: 2100, normal: 2100, hard: 2100 },
+    start: { clock: 19 + 40 * H, place: 'tower_foot', facing: 107 },
+    par: { easy: 1500, normal: 1500, hard: 1500 },
     pay: { main: 3500, optional: 800 },
     wind: { from: 315, base: 2, gust: 1, zones: [] },
     masks: 3,
@@ -13658,6 +13847,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       lake_pier: { x: 818, z: 990, h: 121, spec: [820, 1000, 121], name: 'the lake pier' },
       water_tower: { x: 180, z: 760, h: 192, spec: [180, 760, 205], name: 'the water tower on the west hill' },
       hunting_lodge: { x: 1094, z: 516, h: 215, spec: [1080, 520, 215], name: 'the hunting lodge on the east ridge' },
+      tower_foot: { x: 183, z: 750, h: 192, name: 'the water tower\'s foot' },
       south_hill: { x: 600, z: 60, h: 150, spec: [600, 60, 150], name: 'the south hill' },
       guest_courtyard: { x: 564, z: 634, h: 180, name: 'the guest courtyard' },
       pool: { x: 647, z: 637, h: 180, name: 'the pool' },
@@ -13756,10 +13946,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'fl_1', who: 'nell', text: 'Montevar, Crosswind. Abel\'s party is on the hilltop: a band on the terrace, twenty-five guests, an hour of light.' },
       { id: 'fl_2', who: 'nell', text: 'The car leaving by the south gate is Severin Mor\'s. He paid for the coup, and the Council is his.' },
       { id: 'fl_3', who: 'thale', text: key('thale', 'Not tonight. Mor is untouchable without proof.') },
-      { id: 'r_start', who: 'nell', text: 'Find Abel first. Grey beard, white jacket, holding court in the guest courtyard. Tag him.', when: { on: 'start', delay: 4 }, unless: { on: 'objective', id: 'identify_abel' } },
+      { id: 'r_start', who: 'nell', text: 'Find Abel first, 400 metres straight ahead: grey beard, white jacket, holding court in the guest courtyard. Tag him. The tower\'s gallery sees over his guests.', when: { on: 'start', delay: 4 }, unless: { on: 'objective', id: 'identify_abel' } },
       { id: 'r_kade', who: 'sundown', text: key('sundown', 'Sundown. I have the gate road.'), when: { any: [{ on: 'objective', id: 'identify_abel', delay: 25 }, { on: 'clock', at: 19 + 47 * H }] } },
       { id: 'r_kade_nell', who: 'nell', text: 'Thale didn\'t say Kade was out tonight. I\'ll keep an eye behind you as well, Crosswind.', when: { any: [{ on: 'objective', id: 'identify_abel', delay: 26 }, { on: 'clock', at: 19 + 47 * H + 1 / 3600 }] } },
-      { id: 'r_hill', who: 'nell', text: 'From the hill the terrace is 580 metres straight up the avenue. The cypresses leave a gap three metres wide.', when: { on: 'start', delay: 40 }, unless: abelDown },
+      { id: 'r_hill', who: 'nell', text: 'From the south hill the terrace is 580 metres straight up the avenue. The cypresses leave a gap three metres wide.', when: { on: 'start', delay: 40 }, unless: abelDown },
       { id: 'r_tagged', who: 'nell', text: 'That\'s Abel. Soon he gives his speech on the terrace, then the cellar, then down to the lake for his fireworks.', when: { on: 'objective', id: 'identify_abel' } },
       { id: 'r_tagged_thale', who: 'thale', text: 'Our banker. Not one guest, Crosswind. Not one.', when: { on: 'objective', id: 'identify_abel', delay: 2 }, unless: abelDown },
       { id: 'r_loop', who: 'nell', text: 'He keeps a loop: four minutes on the terrace, six in the cellar, a walk down to the lake pier, the fireworks. Twenty minutes a turn.',
@@ -13866,8 +14056,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 20, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[820, 1120, 260], [700, 820, 235], [610, 690, 215], [600, 500, 200], [600, 280, 175], [600, 95, 165]],
-      lookAt: [[600, 650, 182], [600, 645, 182], [600, 560, 176], [600, 330, 142], [640, 240, 136], [600, 62, 151]],
+      path: [[820, 1120, 260], [700, 820, 235], [610, 690, 215], [600, 500, 200], [97, 776, 232], [159, 757, 207]],
+      lookAt: [[600, 650, 182], [600, 645, 182], [600, 560, 176], [600, 330, 142], [640, 240, 136], [183, 750, 193]],
       vehicle: 'mor_car',
     },
     endCard: K.endCard,
@@ -13968,7 +14158,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'gate_tower', box: [586, 296, 592, 302], floor: 140, height: 8, roof: 'flat', room: 6, note: 'a stone tower by the gate, a lookout\'s platform at h 148' },
       { id: 'water_tower', circle: [180, 760, 3], floor: 192, height: 11, roof: 'flat', deck: { h: 205, sill: 1.0, lintel: 0 }, room: 7,
         note: 'a concrete water tower, its tank on top with a railed gallery round it at h 205; an iron ladder up its south side' },
-      { id: 'hunting_lodge', box: [1086, 508, 1102, 524], floor: 215, height: 4.5, roof: 'tiled', room: 8, doors: [[1088, 522]], walls: 'stone', note: 'the estate\'s old stone lodge, shut up, its porch over the east valley' },
+      { id: 'hunting_lodge', box: [1086, 508, 1102, 524], floor: 215, height: 4.5, roof: 'tiled', room: 8, doors: [[1086, 522]], walls: 'stone', note: 'the estate\'s old stone lodge, shut up, its porch over the east valley' },
       { id: 'dovecote', circle: [760, 440, 3], floor: 153, height: 8, roof: 'flat', room: 11, note: 'a round stone dovecote in the east vines, a lookout\'s platform on its top' },
     ],
     houses: [],
@@ -14052,8 +14242,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   }
 
   const PT = [
+    ['sc', 700, 250, 345, ['route', 'cover']],
     ['st', 1100, 120, 342, 'route'], ['h_st', 1088, 134, 342, 'hide'], ['tk_1', 1000, 150, 343, 'route'], ['h_tk', 960, 168, 343, 'hide'],
-    ['tk_2', 880, 190, 344, 'route'], ['tk_3', 760, 230, 345, 'route'], ['sc', 700, 250, 345, ['route', 'cover']], ['h_sc', 712, 238, 345, 'hide'],
+    ['tk_2', 880, 190, 344, 'route'], ['tk_3', 760, 230, 345, 'route'], ['h_sc', 712, 238, 345, 'hide'],
     ['rim_0', 650, 268, 343, 'route'], ['rim_1', 560, 282, 343, 'route'], ['rim_2', 440, 290, 342, 'route'], ['h_rim', 500, 270, 342, 'hide'],
     ['lz', 1200, 150, 340, 'route'], ['h_lz', 1182, 172, 340, 'hide'], ['lz_e', 1212, 158, 340, 'route'],
     ['mp_1', 640, 300, 330, 'route'], ['mp_2', 690, 330, 308, 'route'], ['mp_3', 620, 365, 285, 'route'], ['h_mp', 632, 372, 271, 'hide'],
@@ -14065,6 +14256,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['gh_door', 110, 625, 310, 'door'], ['gh_in', 110, 631, 310, 'search', 1],
     ['yd_plat_w', 200, 611, 310, 'route'], ['yd_plat', 250, 611, 310, 'route'], ['yd_cargo', 268, 611, 310, 'route'], ['yd_plat_e', 320, 611, 310, 'route'],
     ['p_yd1', 180, 600, 310, 'post'], ['p_yd2', 330, 614, 310, 'post'], ['c_plat', 226, 612, 310, 'cover'],
+    ['yd_pool_e', 403, 592, 310, 'route'],
     ['of_door', 237, 625, 310, 'door'], ['of_in', 220, 625, 310, 'search', 2], ['p_off_yd', 242, 616, 310, 'post'],
     ['yd_mid', 250, 636, 310, 'route'], ['yd_crates', 300, 628, 310, 'route'], ['p_yd3', 306, 634, 310, 'post'], ['c_crates', 292, 622, 310, 'cover'], ['h_crates', 318, 630, 310, 'hide'],
     ['yd_gen', 300, 640, 310, 'route'], ['p_yd4', 312, 642, 310, 'post'],
@@ -14102,7 +14294,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['mb_n', 'p_mb1'], ['mb_n', 'p_mb2'], ['mb_n', 'h_mb'], ['mb_n', 'mule_post'], ['mn_4', 'rl_ye'],
     ['sr_w', 'sr_gate', 'rl_gate'], ['sr_gate', 'p_gate1'], ['sr_gate', 'p_gate2'], ['sr_gate', 'gh_door', 'gh_in'], ['sr_gate', 'yd_n'],
     ['rl_w', 'rl_gate', 'yd_stop', 'rl_ye', 'rl_1', 'rl_2', 'br_w', 'br_m', 'br_e', 'rl_3', 'rl_4', 'rl_5', 'rl_sbw', 'rl_cargo', 'rl_sb', 'rl_6', 'rl_tun', 'rl_in'],
-    ['rl_gate', 'yd_plat_w', 'yd_plat', 'yd_cargo', 'yd_plat_e', 'yd_east'], ['yd_plat_w', 'p_yd1'], ['yd_plat_e', 'p_yd2'], ['yd_plat', 'c_plat'],
+    ['rl_gate', 'yd_plat_w', 'yd_plat', 'yd_cargo', 'yd_plat_e', 'yd_east'], ['yd_plat_w', 'p_yd1'], ['yd_plat_e', 'p_yd2'], ['yd_plat', 'c_plat'], ['yd_east', 'yd_pool_e'], ['yd_plat_e', 'yd_pool_e'],
     ['yd_stop', 'yd_plat'], ['yd_plat', 'of_door', 'of_in'], ['of_door', 'p_off_yd'], ['of_door', 'yd_mid'],
     ['yd_n', 'yd_mid', 'yd_crates', 'yd_gen', 'yd_tower', 'yd_east'], ['yd_n', 'h_sheds'], ['yd_crates', 'p_yd3'], ['yd_crates', 'c_crates'], ['yd_crates', 'h_crates'],
     ['yd_gen', 'p_yd4'], ['yd_tower', 'yd_tower_top'], ['yd_plat_e', 'yd_crates'], ['yd_east', 'p_yd5'], ['yd_east', 'c_buffer'], ['yd_east', 'rl_ye'],
@@ -14116,7 +14308,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['rp_0', 'rp_1', 'rp_2', 'rp_3', 'rp_4', 'rp_5', 'rp_6', 'rp_7', 'rp_8', 'rp_9', 'boat'], ['rp_2', 'h_rp1'], ['rp_5', 'h_rp2'], ['rp_8', 'h_rp3'],
   ];
   const ROUTES = [
-    { id: 'sallow_yard', stops: ['yd_plat', 'of_in', 'yd_crates', 'yd_cargo'], waits: [190, 140, 120, 110], loop: true },
+    { id: 'sallow_yard', stops: ['yd_plat', 'yd_pool_e', 'of_in', 'yd_crates', 'yd_cargo'], waits: [1, 120, 140, 120, 110], loop: true },
     { id: 'yard_round', stops: ['yd_mid', 'yd_east', 'yd_n'], waits: [15, 20, 15], loop: true },
     { id: 'rail_beat', stops: ['rl_ye', 'br_w'], waits: [25, 25], loop: false },
     { id: 'rim_beat', stops: ['rim_2', 'rim_0'], waits: [30, 30], loop: false },
@@ -14181,7 +14373,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm4', number: 4, name: 'The Vessen Gorge', act: 1, day: 14,
     map: { w: 1800, d: 1000 },
-    start: { clock: 23, place: 'start', facing: 300 },
+    start: { clock: 23, place: 'south_cliff', facing: 309 },
     par: { easy: 2400, normal: 2400, hard: 2400 },
     pay: { main: 4000, optional: 800 },
     wind: { from: 270, base: 5.5, gust: 1.5, zones: [{ name: 'the river', box: [0, 350, 1800, 650], from: 270, speed: 8, gust: 0 }] },
@@ -14243,7 +14435,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       ledger: { kind: 'item', place: 'yard_platform', hold: 2, onBody: 'sallow', needs: { on: 'eliminate', target: 'sallow', is: { aboard: false } } },
       ledger_car: { kind: 'item', place: 'signal_siding', hold: 2, needs: { on: 'event', id: 'train_at_signal' } },
       signal_lever: { kind: 'lever', place: 'signal_lever', hold: 2 },
-      cargo_car: { kind: 'item', place: 'cargo_car', hold: 3, needs: { on: 'event', id: 'train_arrives', delay: 19 } },
+      cargo_car: { kind: 'item', place: 'cargo_car', hold: 3, needs: { on: 'event', id: 'train_arrives' } },
       cargo_car_signal: { kind: 'item', place: 'signal_cargo', hold: 3, needs: { on: 'event', id: 'train_at_signal' } },
       generator: { kind: 'generator', place: 'generator', hits: 2, power: 'floodlights' },
       searchlight: { kind: 'light', person: 'helicopter', hits: 2, back: 60 },
@@ -14266,9 +14458,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         done: { on: 'thing', thing: 'generator', state: 'off' } },
     ],
     events: [
-      { id: 'train_arrives', when: { any: [{ on: 'objective', id: 'reach_yard', delay: 240 }, { on: 'clock', at: 23 + 20 * H }] },
-        acts: [{ act: 'arrive', people: ['sallow', 'escort_1', 'escort_2', 'escort_3', 'escort_4', 'train_gunman', 'crew_driver', 'crew_brakeman'], vehicle: 'train' }] },
-      { id: 'train_leaves', when: { on: 'event', id: 'train_arrives', delay: 739 },
+      { id: 'train_arrives', when: { any: [{ on: 'objective', id: 'reach_yard' }, { on: 'clock', at: 23 + 20 * H }] },
+        acts: [{ act: 'arrive', people: ['sallow', 'escort_1', 'escort_2', 'escort_3', 'escort_4', 'train_gunman', 'crew_driver', 'crew_brakeman'], vehicle: 'train', out: 0 }] },
+      { id: 'train_leaves', when: { on: 'event', id: 'train_arrives', delay: 720 },
         acts: [{ act: 'board', people: ['sallow', 'train_gunman', 'crew_driver', 'crew_brakeman'], vehicle: 'train' },
           { act: 'drive', vehicle: 'train', way: 'east', heldBy: 'red_signal', holdAt: 'br_m', holdFor: 180, stopAt: 'rl_sb', stopWhen: { on: 'eliminate', target: 'sallow' } }] },
       { id: B.ids.event, when: { on: 'objective', id: B.ids.landing },
@@ -14290,14 +14482,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     radio: [
       { id: 'fl_1', who: 'nell', text: 'The Vessen Gorge. The yard at the west end, the iron bridge in the middle, the tunnel at the east.' },
       { id: 'fl_2', who: 'thale', text: 'Sallow, the ledger, the landing site. In that order, Crosswind.' },
-      { id: 'fl_3', who: 'nell', text: 'You\'re on the south plateau. The lightning shows you the whole gorge for a moment. It shows you to them too.' },
+      { id: 'fl_3', who: 'nell', text: 'You\'re on the south cliff. The lightning shows you the whole gorge for a moment. It shows you to them too.' },
       { id: 'r_start', who: 'nell', text: 'Radio check, Crosswind. The yard is across the gorge, north-west of you. Get within six hundred metres of it.', when: { on: 'start', delay: 3 }, unless: { on: 'objective', id: 'reach_yard' } },
       line('r_tracker', K.key[0], { on: 'start', delay: 28 }),
       { id: 'r_night', who: 'nell', text: 'In this rain they won\'t see you past thirty metres in the dark. In the floodlights it\'s another matter.', when: { on: 'start', delay: 50 } },
-      { id: 'r_yard', who: 'nell', text: 'That\'s the yard. Floodlights on a generator by the sheds, the office behind the platform. The train comes in from the west.', when: { on: 'objective', id: 'reach_yard' }, unless: { on: 'eliminate', target: 'sallow' } },
-      { id: 'r_yard_thale', who: 'thale', text: 'Four minutes, if the timetable holds. Be ready.', when: { on: 'objective', id: 'reach_yard', delay: 2 }, unless: { any: [{ on: 'eliminate', target: 'sallow' }, { on: 'event', id: 'train_arrives' }] } },
-      { id: 'r_train', who: 'nell', text: 'Train coming in from the west. An engine, two cargo cars and an armoured car, third.', when: { on: 'event', id: 'train_arrives' } },
-      { id: 'r_sallow', who: 'nell', text: 'There\'s Sallow, on the platform. Long raincoat, a leather case, four men round him. Tag him.', when: { on: 'event', id: 'train_arrives', delay: 16 }, unless: { on: 'eliminate', target: 'sallow' } },
+      { id: 'r_yard_thale', who: 'thale', text: 'The train is in. Sallow is stepping off and walks to the east floodlight: 450 metres, ahead and a little right.', when: { on: 'objective', id: 'reach_yard' }, unless: { on: 'eliminate', target: 'sallow' } },
+      { id: 'r_lookout', who: 'nell', text: 'Want a shot first? The lookout on the hut roof by the iron bridge, 280 metres, to your right.', when: { on: 'objective', id: 'reach_yard', delay: 0.5 }, unless: { on: 'eliminate', target: 'look_bridge' } },
+      { id: 'r_yard', who: 'nell', text: 'That\'s the yard. Floodlights on a generator by the sheds, the office behind the platform.', when: { on: 'objective', id: 'reach_yard', delay: 1 }, unless: { on: 'eliminate', target: 'sallow' } },
+      { id: 'r_train', who: 'nell', text: 'That\'s the train at the platform. An engine, two cargo cars and an armoured car, third.', when: { on: 'event', id: 'train_arrives', delay: 2 } },
+      { id: 'r_sallow', who: 'nell', text: 'Sallow\'s off the train: long raincoat, a leather case, four men round him. He stops under the east floodlight. Tag him there.', when: { on: 'event', id: 'train_arrives', delay: 16 }, unless: { on: 'eliminate', target: 'sallow' } },
       { id: 'r_loading', who: 'nell', text: 'They load for twelve minutes. Then it\'s over the bridge and into the tunnel, and he\'s gone.', when: { on: 'event', id: 'train_arrives', delay: 26 }, unless: { on: 'eliminate', target: 'sallow' } },
       { id: 'r_signal_hint', who: 'nell', text: 'The signal box at the east end works the bridge signal. Red, and the train waits on the bridge for three minutes.', when: { on: 'event', id: 'train_arrives', delay: 70 }, unless: { any: [{ on: 'objective', id: 'red_signal' }, { on: 'eliminate', target: 'sallow' }] } },
       { id: 'r_signal_set', who: 'nell', text: 'Signal\'s red. When that train comes over the bridge, it stops in the middle.', when: { on: 'objective', id: 'red_signal' } },
@@ -14323,7 +14516,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       line('r_hit', ACT.heroHit, { on: 'heroHit' }),
     ],
     tips: [
-      { id: 'tip_nightscope', text: 'Tonight your scope is the Night scope: dark ground shows to 250 m. Bright lights wash it out.', key: 'Right button', when: { on: 'start', delay: 8 } },
+      { id: 'tip_nightscope', text: 'Tonight your scope is the Night scope: dark ground shows to 250 m. Bright lights wash it out.', key: 'Right click', when: { on: 'start', delay: 8 } },
       { id: 'tip_night', text: 'At night they see you only close by, unless you stand in the light. Keep out of the floodlights.', key: 'C', when: { on: 'start', delay: 20 } },
       { id: 'tip_rain', text: 'Rain halves the sound of your steps. Thunder covers a shot for two seconds after each roll.', key: '', when: { on: 'start', delay: 60 } },
       { id: 'tip_timed', text: 'The train keeps a timetable: when it reaches the tunnel with Sallow aboard, he is gone.', key: '', when: { on: 'event', id: 'train_arrives', delay: 30 }, unless: { on: 'eliminate', target: 'sallow' } },
@@ -14397,8 +14590,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 20, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[20, 470, 260], [250, 520, 330], [600, 520, 340], [900, 470, 330], [1300, 420, 360], [1500, 300, 380], [1150, 140, 362]],
-      lookAt: [[250, 600, 310], [300, 650, 312], [900, 520, 300], [1100, 900, 380], [1500, 600, 305], [1200, 150, 340], [1100, 120, 343]],
+      path: [[20, 470, 260], [250, 520, 330], [600, 520, 340], [900, 470, 330], [1300, 420, 360], [770, 193, 385], [719, 234, 360]],
+      lookAt: [[250, 600, 310], [300, 650, 312], [900, 520, 300], [1100, 900, 380], [1500, 600, 305], [1200, 150, 340], [700, 250, 346]],
     },
     endCard: K.endCard,
     ambience: { id: 'm4_gorge', bed: 'heavy rain on rock and ballast, the river loud in the gorge below, thunder rolling down the valley', masks: ['thunder', 'train', 'river'] },
@@ -14409,7 +14602,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     lamps: [
       { x: 180, z: 594, h: 14, r: 30, power: 'floodlights' }, { x: 300, z: 632, h: 14, r: 30, power: 'floodlights' }, { x: 400, z: 600, h: 14, r: 28, power: 'floodlights' },
-      { x: 222, z: 619, h: 3, r: 6 }, { x: 110, z: 625, h: 3, r: 6 }, { x: 1500, z: 606, h: 4, r: 10 },
+      { x: 222, z: 619, h: 3, r: 6 }, { x: 110, z: 625, h: 3, r: 6 }, { x: 1500, z: 606, h: 4, r: 10 }, { x: 819, z: 492.5, h: 3, r: 6 },
     ],
     boxes: [
       { id: 'box_office', place: 'box_office', power: 'floodlights' },
@@ -14430,7 +14623,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         { id: 'south_cliff', circle: [700, 250, 6], h: 345, edge: 3, note: 'a rock lip at the rim: the wall drops away in front of it' },
         { id: 'landing_site', circle: [1200, 150, 15], h: 340, edge: 6, note: 'a cleared pad with a windsock' },
         { id: 'north_ledge', circle: [1101, 902, 5], h: 380, edge: 4, note: 'a shelf of rock over the north slope' },
-        { id: 'signal_box', box: [1470, 584, 1515, 620], h: 305, edge: 4 },
+        { id: 'signal_box', box: [1456, 584, 1515, 620], h: 305, edge: 4 },
         { id: 'east_crag', circle: [990, 580, 4], h: 316, edge: 3 },
         { id: 'tunnel_rock', circle: [1668, 602, 4], h: 314, edge: 3 },
         { id: 'bridge_watch', box: [814, 492, 826, 504], h: 300, edge: 3 },
@@ -14441,7 +14634,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       ],
       structures: [
         { id: 'rail_bridge', from: [842, 506], to: [958, 534], width: 6, top: 300 },
-        { id: 'mule_bridge', from: [560, 449], to: [560, 487], width: 3, top: 217 },
+        { id: 'mule_bridge', from: [562, 446], to: [560, 487], width: 3, top: 217 },
         { id: 'gauge_footbridge', from: [1180, 376], to: [1180, 404], width: 2, top: 216 },
       ],
     },
@@ -14470,8 +14663,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'yard_shed_1', box: [140, 640, 170, 658], floor: 310, height: 5, roof: 'pitched' },
       { id: 'yard_shed_2', box: [196, 640, 222, 658], floor: 310, height: 5, roof: 'pitched' },
       { id: 'bridge_watch', box: [816, 494, 824, 502], floor: 300, height: 6, roof: 'flat', room: 4, note: 'a stone watch hut at the bridge\'s west abutment, a lookout on its roof' },
-      { id: 'pier_w', circle: [870, 513, 2.5], floor: 250, height: 50, roof: 'flat', note: 'the bridge\'s south pillar, stone, from the side gorge\'s floor to the deck' },
-      { id: 'pier_e', circle: [930, 527, 2.5], floor: 246, height: 54, roof: 'flat', note: 'the bridge\'s north pillar' },
+      { id: 'pier_w', circle: [870, 513, 2.5], floor: 250, height: 50, roof: 'flat', under: 'rail_bridge', note: 'the bridge\'s south pillar, stone, from the side gorge\'s floor to the deck' },
+      { id: 'pier_e', circle: [930, 527, 2.5], floor: 246, height: 54, roof: 'flat', under: 'rail_bridge', note: 'the bridge\'s north pillar' },
       { id: 'signal_box', box: [1494, 596, 1506, 604], floor: 305, height: 7, roof: 'pitched', storeys: 2, room: 5, doors: [[1500, 596]], windows: 6, note: 'the levers in the room upstairs, big windows on the line; outside stairs to a gallery at its east end' },
       { id: 'tunnel_portal', box: [1696, 548, 1702, 576], floor: 305, height: 9, roof: 'none', note: 'a stone arch into the east hill; the line runs on inside it' },
     ],
@@ -14536,6 +14729,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   }
 
   const PT = [
+    ['lb', 550, 800, 267.5, 'route'], ['lb_gap', 565, 778, 267, 'route'],
     ['sh', 150, 300, 330, 'route'], ['sh_in', 140, 312, 330, 'search', 1], ['sh_edge', 166, 306, 330, 'cover'], ['sh_north', 164, 314, 330, 'cover'], ['h_sh', 160, 288, 325, 'hide'],
     ['hp_1', 205, 282, 314, 'route'], ['hp_2', 245, 246, 292, 'route'], ['hp_3', 278, 222, 262, 'route'],
     ['press', 300, 200, 230, ['route', 'search']], ['press_in', 290, 192, 230, 'search'], ['h_press', 312, 190, 230, 'hide'],
@@ -14563,6 +14757,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['mk_0', 270, 430, 292, 'route'], ['mast', 398, 418, 262, 'route'], ['mast_top', 400, 420, 300, ['post', 'cover'], 7], ['mk_1', 470, 460, 250, 'route'],
   ];
   const CHAINS = [
+    ['lb', 'lb_gap', 'wl_1'],
     ['sh', 'sh_in'], ['sh', 'sh_edge'], ['sh', 'sh_north'], ['sh', 'h_sh'], ['sh', 'hp_1', 'hp_2', 'hp_3', 'press'], ['press', 'press_in'], ['press', 'h_press'],
     ['press', 'rd_1', 'rb3', 'rd_2', 'rb2', 'rd_3', 'rb1', 'rd_4', 'sch_gate'], ['rb3', 'rb3_a'], ['rb3', 'rb3_b'], ['rb3', 'rb3_r'], ['rb3', 'h_rb3'], ['rb3', 'c_rb3'],
     ['rb2', 'rb2_a'], ['rb2', 'rb2_b'], ['rb2', 'rb2_r'], ['rb2', 'rb2_w'], ['rb2', 'rb2_off'], ['rb2', 'h_rb2'], ['rb2', 'c_rb2'],
@@ -14595,10 +14790,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const KADE_AT = ['clock_tower', 'hotel_roof', 'water_tank', 'castle_wall', 'radio_mast'];
   const PEOPLE = [
     { id: 'op_rb1_a', type: 'operator', look: 'operator', at: 'rb1_a', facing: 200, partner: 'op_rb1_b' },
-    { id: 'op_rb1_b', type: 'operator', look: 'operator', at: 'rb1_b', facing: 30, partner: 'op_rb1_a' },
+    { id: 'op_rb1_b', type: 'operator', look: 'operator', at: 'rb1_b', facing: 110, partner: 'op_rb1_a' },
     { id: 'op_rb1_c', type: 'operator', look: 'operator', at: 'rb1_r', facing: 150 },
-    { id: 'op_rb1_d', type: 'operator', look: 'operator', at: 'rd_4', route: 'rb1_beat', partner: 'op_rb1_e' },
-    { id: 'op_rb1_e', type: 'operator', look: 'operator', at: 'rd_4', route: 'rb1_beat', partner: 'op_rb1_d' },
+    { id: 'op_rb1_d', type: 'operator', look: 'operator', at: 'rd_3', route: 'rb1_beat', partner: 'op_rb1_e' },
+    { id: 'op_rb1_e', type: 'operator', look: 'operator', at: 'rd_3', route: 'rb1_beat', partner: 'op_rb1_d' },
     { id: 'op_rb2_a', type: 'operator', look: 'operator', at: 'rb2_a', facing: 210, partner: 'op_rb2_b' },
     { id: 'op_rb2_b', type: 'operator', look: 'operator', at: 'rb2_b', facing: 40, partner: 'op_rb2_a' },
     { id: 'op_rb2_c', type: 'operator', look: 'operator', at: 'rb2_w', facing: 290, partner: 'op_rb2_d' },
@@ -14610,8 +14805,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     { id: 'op_rb3_d', type: 'operator', look: 'operator', at: 'rd_2', route: 'rb3_beat', partner: 'op_rb3_c' },
     { id: 'op_search_1', type: 'operator', look: 'operator', at: 'sq', route: 'search_grid', partner: 'op_search_2' },
     { id: 'op_search_2', type: 'operator', look: 'operator', at: 'sq', route: 'search_grid', partner: 'op_search_1' },
-    { id: 'op_sq_1', type: 'operator', look: 'operator', at: 'p_sq1', facing: 200, partner: 'op_sq_2' },
-    { id: 'op_sq_2', type: 'operator', look: 'operator', at: 'p_sq2', facing: 250, partner: 'op_sq_1' },
+    { id: 'op_sq_1', type: 'operator', look: 'operator', at: 'p_sq1', facing: 150, partner: 'op_sq_2' },
+    { id: 'op_sq_2', type: 'operator', look: 'operator', at: 'p_sq2', facing: 150, partner: 'op_sq_1' },
     { id: 'op_jam', type: 'operator', look: 'operator', at: 'p_jam', facing: 150 },
     { id: 'leader_jam', type: 'officer', look: 'operator', at: 'p_jam_off', facing: 220 },
     { id: 'look_church', type: 'lookout', look: 'operator', at: 'ch_tower', facing: 230, arc: 70 },
@@ -14632,14 +14827,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm5', number: 5, name: 'Old Teska', act: 2, day: 16,
     map: { w: 1300, d: 1300 },
-    start: { clock: 7, place: 'safe_house', facing: 60 },
-    par: { easy: 2100, normal: 2100, hard: 2100 },
+    start: { clock: 7, place: 'lane_back', facing: 135 },
+    par: { easy: 1800, normal: 1800, hard: 1800 },
     pay: { main: 4000, optional: 800 },
     wind: { from: 90, base: 3, gust: 1, zones: [] },
     masks: 5,
 
     places: {
       safe_house: { x: 150, z: 300, h: 330, spec: [150, 300, 330], name: 'the Lamplighters\' safe house on the hill' },
+      lane_back: { x: 550, z: 800, h: 267.5, name: 'the ground behind the west lane, north-west of the school' },
       terrace_east: { x: 166, z: 306, h: 330, spec: [150, 300, 330], name: 'the east corner of the safe house\'s terrace' },
       terrace_north: { x: 164, z: 314, h: 330, spec: [150, 300, 330], name: 'the north corner of the safe house\'s terrace' },
       school: { x: 650, z: 700, h: 262, spec: [650, 700, 262], name: 'the old school' },
@@ -14718,8 +14914,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     radio: [
       { id: 'fl_1', who: 'nell', text: 'Old Teska. The earthquake emptied it twenty years ago. Seawall moved in at first light.' },
       { id: 'fl_2', who: 'nell', text: 'Three roadblocks on the road out. Fog in the valley until about twenty past seven.' },
-      { id: 'fl_3', who: 'nell', text: 'Oriel\'s people are in the old school. Kade is somewhere above them, {name}. So are you.' },
-      { id: 'r_start', who: 'nell', text: 'The school is the long roof in the middle of town, about 650 metres north-east of you.', when: { on: 'start', delay: 3 }, unless: { on: 'objective', id: 'warn_school' } },
+      { id: 'fl_3', who: 'nell', text: 'Oriel\'s people are in the old school. Kade is somewhere above them, {name}. You\'re a street away.' },
+      { id: 'r_start', who: 'nell', text: 'The school is the long roof straight ahead, about 150 metres. Keep to the lane in the ruins on your right: it ends by the door.', when: { on: 'start', delay: 3 }, unless: { on: 'objective', id: 'warn_school' } },
+      { id: 'r_watch', who: 'nell', text: 'Want a shot first? Two of theirs on the square, 170 metres to your left. A shot wakes the church tower and the roadblock below.', when: { on: 'start', delay: 4 }, unless: { any: [{ on: 'objective', id: 'warn_school' }, { on: 'eliminate', targets: ['op_sq_1', 'op_sq_2'] }] } },
       { id: 'r_jammer_hint', who: 'nell', text: 'That van east of the school is jamming their sets. Mine reaches you; theirs reach nobody.', when: { on: 'start', delay: 30 }, unless: { on: 'objective', id: 'jammer' } },
       { id: 'r_drones', who: 'nell', text: 'Two drones over the town. If one gets a good look at you, every operator knows where you are.', when: { on: 'start', delay: 55 }, unless: { on: 'objective', id: 'shoot_drones' } },
       { id: 'r_sw_grid', who: 'seawall', text: 'Grid four clear. Moving to grid five.', when: { on: 'start', delay: 90 } },
@@ -14832,8 +15029,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 18, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[700, 80, 260], [380, 260, 270], [560, 540, 300], [680, 760, 320], [1000, 1060, 360], [700, 600, 380], [180, 330, 352]],
-      lookAt: [[360, 280, 235], [450, 400, 245], [650, 700, 262], [720, 780, 268], [980, 1150, 320], [800, 560, 258], [150, 300, 331]],
+      path: [[700, 80, 260], [380, 260, 270], [560, 540, 300], [680, 760, 320], [1000, 1060, 360], [489.8, 866.9, 307.5], [533.3, 818.6, 282.5]],
+      lookAt: [[360, 280, 235], [450, 400, 245], [650, 700, 262], [720, 780, 268], [980, 1150, 320], [800, 560, 258], [550, 800, 268.5]],
     },
     endCard: K.endCard,
     ambience: { id: 'm5_teska', bed: 'water dripping in the ruins, the storm\'s last thunder far off, crows on the castle hill', masks: ['thunder', 'jammer generator', 'truck engine'] },
@@ -14891,7 +15088,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'mast_path', width: 2, surface: 'earth', points: [[140, 420, 320], [270, 430, 292], [398, 418, 262], [470, 460, 250], [500, 480, 250]] },
     ],
     buildings: [
-      { id: 'safe_house', box: [132, 308, 150, 320], floor: 330, height: 3.5, roof: 'pitched', room: 1, doors: [[145, 308]], note: 'a shepherd\'s stone house, a lamp in its east window' },
+      { id: 'safe_house', box: [128, 308, 146, 320], floor: 330, height: 3.5, roof: 'pitched', room: 1, doors: [[141, 308]], note: 'a shepherd\'s stone house, a lamp in its east window' },
       { id: 'press_house', box: [282, 184, 298, 198], floor: 230, height: 5, roof: 'pitched', doors: [[290, 198]], note: 'the olive press: stone, its millstone under a lean-to' },
       { id: 'school', box: [630, 686, 670, 714], floor: 262, height: 8, roof: 'flat', storeys: 2, room: 2, doors: [[650, 686]], windows: 12, note: 'the old school: two storeys of stone, its flat roof kept by a parapet; the radio room at its north-east corner, the stairs inside' },
       { id: 'church', box: [740, 784, 772, 806], floor: 268, height: 9, roof: 'none', room: 9, note: 'the church: walls and its tower, the roof fell in; a lookout\'s platform in the tower at h 285' },
@@ -14920,7 +15117,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       flags: [[560, 562, 6], [450, 404, 5], [980, 1152, 26]],
       washingLines: [[700, 730], [480, 760]],
       smoke: [[806, 552]],
-      lamp: [150, 312, 2],
+      lamp: [146, 312, 2],
     },
     woods: [
       { id: 'olive_slopes', outline: [[200, 120], [520, 240], [620, 440], [470, 520], [260, 420], [180, 260]], kind: 'olive', per100m2: 0.5, clear: ['road_out', 'hill_path', 'mast_path', 'house_hotel', 'press_yard', 'rb3_pad', 'rb2_pad', 'mast_knoll'] },
@@ -14947,7 +15144,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const speaker = (id) => ({ name: CAST[id].name, colour: CAST[id].colour });
 
   const PT = [
-    ['ruin', 800, 60, 860, 'search', 11], ['ruin_door', 806, 62, 860, 'route'], ['h_ruin', 806, 70, 860, 'hide'], ['c_ruin', 808, 54, 860, 'cover'],
+    ['ruin_door', 806, 62, 860, 'route'], ['ruin', 800, 60, 860, 'search', 11], ['h_ruin', 806, 70, 860, 'hide'], ['c_ruin', 808, 54, 860, 'cover'],
     ['vr_0', 790, 4, 856.1, 'route'], ['vr_1', 796, 100, 860.8, 'route'], ['vr_2', 800, 220, 862.6, 'route'], ['c_vr2', 811, 230, 861.5, 'cover'],
     ['h_vr', 816, 296, 861.5, 'hide'], ['vr_cp', 802, 380, 865.4, 'route'], ['cp_p1', 810, 386, 863, 'post'], ['cp_p2', 793, 374, 863, 'post'],
     ['cp_hut', 815, 386, 863, 'search', 15], ['h_vr3', 787, 466, 865, 'hide'], ['vr_3', 800, 500, 868.2, 'route'],
@@ -14983,6 +15180,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['wt_4', 420, 330, 1012.5, 'route'], ['wt_5', 310, 430, 1075, 'route'], ['h_wt5', 318, 440, 1075, 'hide'], ['wt_6', 220, 530, 1105.5, 'route'],
     ['ledge', 150, 600, 1120, ['route', 'cover']], ['h_ledge', 146, 593, 1120, 'hide'], ['lp_1', 240, 650, 1095, 'route'], ['lp_2', 360, 690, 1052, 'route'],
     ['sh_1', 456, 790, 1028, 'route'], ['sh_2', 410, 950, 1036, 'route'], ['h_sh', 402, 940, 1036, 'hide'], ['sh_3', 450, 1100, 1026, 'route'],
+    ['sh_3b', 460, 1126, 1025, 'route'],
     ['sh_4', 540, 1226, 1019, 'route'], ['sh_5', 640, 1252, 1016, 'route'], ['bh_deck', 700, 1245, 1015, ['route', 'cover']], ['bh_door', 700, 1251, 1015, 'door'],
     ['bh_in', 700, 1258, 1015, 'search', 10], ['h_bh', 690, 1244, 1015, 'hide'], ['bh_jetty', 716, 1246, 1011.5, 'route'], ['bh_boat', 716, 1226, 1011.5, 'route'],
   ];
@@ -15002,7 +15200,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['hp_west', 'hp_hut_door', 'hp_hut'], ['mr_re', 'p_me'], ['mr_1', 'mk_e', 'c_mke'],
     ['tun_w', 'wp', 'p_wp'], ['wp', 'c_wp'], ['wp', 'mk_w', 'c_mkw'],
     ['ruin_door', 'wt_1', 'wt_2', 'wt_3', 'wt_4', 'wt_5', 'wt_6', 'ledge', 'lp_1', 'lp_2', 'wp'], ['wt_2', 'h_wt2'], ['wt_5', 'h_wt5'], ['ledge', 'h_ledge'],
-    ['wp', 'sh_1', 'sh_2', 'sh_3', 'sh_4', 'sh_5', 'bh_deck', 'bh_door', 'bh_in'], ['sh_2', 'h_sh'], ['bh_deck', 'h_bh'], ['bh_deck', 'bh_jetty', 'bh_boat'],
+    ['wp', 'sh_1', 'sh_2', 'sh_3', 'sh_3b', 'sh_4', 'sh_5', 'bh_deck', 'bh_door', 'bh_in'], ['sh_2', 'h_sh'], ['bh_deck', 'h_bh'], ['bh_deck', 'bh_jetty', 'bh_boat'],
   ];
   const ROUTES = [
     { id: 'brask_loop', stops: ['cb_terrace', 'crest_view', 'hp_west'], waits: [175.4, 80.4, 42.9], loop: true },
@@ -15072,14 +15270,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm6', number: 6, name: 'The Ardel Dam', act: 2, day: 19,
     map: { w: 1600, d: 1400 },
-    start: { clock: 14.5, place: 'valley_ruin', facing: 355 },
-    par: { easy: 2400, normal: 2400, hard: 2400 },
+    start: { clock: 14.5, place: 'ruin_door', facing: 358 },
+    par: { easy: 2100, normal: 2100, hard: 2100 },
     pay: { main: 4500, optional: 1000 },
     wind: { from: 45, base: 9, gust: 3, zones: [{ name: 'below the dam', box: [0, 0, 1600, 680], from: 45, speed: 3, gust: 0 }] },
     masks: 6,
 
     places: {
       valley_ruin: { x: 800, z: 60, h: 860, spec: [800, 60, 860], name: 'the valley ruin' },
+      ruin_door: { x: 806, z: 62, h: 860, name: 'the valley ruin\'s door' },
       turbine_hall: { x: 800, z: 640, h: 870, spec: [800, 640, 870], name: 'the turbine hall at the dam\'s foot' },
       workshop: { x: 650, z: 620, h: 875, spec: [650, 620, 875], name: 'the workshop' },
       control_building: { x: 840, z: 705, h: 1024, spec: [840, 705, 1024], name: 'the control building on the crest' },
@@ -15188,8 +15387,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'fl_1', who: 'nell', text: 'The Ardel Dam, {name}. Snow on the crest and a hard wind off the water.' },
       { id: 'fl_2', who: 'oriel', text: 'The trucks stand in the yard at its foot. Whatever they carried up here is in that hall.' },
       { id: 'fl_3', who: 'nell', text: 'You\'re in the old ruin down the valley. Everything between you and that wall is the Council\'s.' },
-      { id: 'r_start', who: 'nell', text: 'Seals first. If the stock in that hall carries our seal, I want photographs before anything else.', when: { on: 'start', delay: 4 }, unless: { on: 'objective', id: 'photo_seals' } },
-      { id: 'r_marksmen', who: 'nell', text: 'Three marksmen up there: the hall\'s roof, and the rocks over each end of the crest. Watch for the glint.', when: { on: 'start', delay: 22 }, unless: { on: 'eliminate', targets: ['mk_hall', 'mk_west', 'mk_east'] } },
+      { id: 'r_start', who: 'nell', text: 'Seals first: the turbine hall, 570 metres up the valley. Clear your way from here: two of theirs at the valley post, 160 metres, straight ahead.', when: { on: 'start', delay: 1 }, unless: { on: 'objective', id: 'photo_seals' } },
+      { id: 'r_marksmen', who: 'nell', text: 'Three marksmen up there: the hall\'s roof, 580 metres, and the rocks over the crest\'s west and east ends, 690 and 790. Watch for the glint.', when: { on: 'start', delay: 10 }, unless: { on: 'eliminate', targets: ['mk_hall', 'mk_west', 'mk_east'] } },
       { id: 'r_ways', who: 'oriel', text: 'Two ways up from the valley: the road to the yard, or the track up the west mountain to the ledge.', when: { on: 'start', delay: 40 }, unless: { on: 'objective', id: 'photo_seals' } },
       { id: 'r_hall', who: 'nell', text: 'The turbine hall is the long building at the foot of the wall. The containers are inside.', when: { on: 'reach', area: 'hall_near' }, unless: { on: 'objective', id: 'photo_seals' } },
       { id: 'r_seal', who: 'nell', text: 'That\'s our seal. These crates were ours.', when: { on: 'found', id: 'i2_seal' } },
@@ -15236,7 +15435,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'gates', when: { on: 'use', thing: 'spillway_gates' } },
     ],
     climbs: [
-      { id: 'dam_stairs', building: 'dam_stairs', how: 'stairs', foot: [881, 652], top: [881, 690], h: 1020, box: [875, 686, 887, 692] },
+      { id: 'dam_stairs', building: 'dam_stairs', how: 'stairs', foot: [881, 652], top: [881, 693.6], h: 1020, box: [878, 692.6, 884, 696], out: true },
     ],
     fails: [
       { id: 'brask_escapes', text: 'General Brask got away in his helicopter.', when: { on: 'event', id: 'brask_boards', delay: 90 },
@@ -15297,8 +15496,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 20, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[700, 1350, 1120], [760, 980, 1080], [820, 730, 1060], [860, 560, 980], [830, 300, 920], [805, 95, 875]],
-      lookAt: [[800, 700, 1020], [840, 705, 1024], [800, 640, 875], [650, 620, 876], [800, 380, 866], [800, 60, 861]],
+      path: [[700, 1350, 1120], [760, 980, 1080], [820, 730, 1060], [860, 560, 980], [830, 300, 920], [806.9, 37, 875]],
+      lookAt: [[800, 700, 1020], [840, 705, 1024], [800, 640, 875], [650, 620, 876], [800, 380, 866], [806, 62, 861]],
     },
     endCard: K.endCard,
     ambience: { id: 'm6_dam', bed: 'mountain wind over the snow; the turbines\' hum from the hall at the wall\'s foot', masks: ['turbines', 'spillway', 'rotor'] },
@@ -15359,6 +15558,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         { id: 'mk_west_rock', circle: [544, 670, 9], h: 1040, edge: 8 },
         { id: 'mk_east_rock', circle: [1046, 794, 10], h: 1046, edge: 8 },
         { id: 'boathouse_bank', box: [684, 1250, 716, 1268], h: 1015, edge: 6 },
+        { id: 'tunnel_step_e', box: [562, 697, 565.5, 703], h: 1021, edge: 0 },
+        { id: 'tunnel_step_w', box: [476, 697, 480, 703], h: 1023, edge: 0 },
       ],
       structures: [
         { id: 'cb_terrace', box: [830, 712, 850, 718], top: 1024 },
@@ -15376,7 +15577,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'workshop_ramp', width: 4, surface: 'asphalt', points: [[612, 600, 870], [630, 600, 875]] },
       { id: 'west_track', width: 2.5, surface: 'earth', points: [[806, 62, 860], [740, 100, 865], [640, 160, 882], [530, 240, 965], [420, 330, 1012.5], [310, 430, 1075], [220, 530, 1105.5], [150, 600, 1120]] },
       { id: 'ledge_path', width: 2.5, surface: 'earth', points: [[150, 600, 1120], [240, 650, 1095], [360, 690, 1052], [466, 700, 1024]] },
-      { id: 'shore_path', width: 2.5, surface: 'earth', points: [[466, 700, 1024], [456, 790, 1028], [410, 950, 1036], [450, 1100, 1026], [540, 1226, 1019], [640, 1252, 1016], [700, 1245, 1015]] },
+      { id: 'shore_path', width: 2.5, surface: 'earth', points: [[466, 700, 1024], [456, 790, 1028], [410, 950, 1036], [450, 1100, 1026], [460, 1126, 1024.9], [540, 1226, 1019], [640, 1252, 1016], [700, 1245, 1015]] },
     ],
     buildings: [
       { id: 'turbine_hall', box: [770, 622, 830, 655], floor: 870, height: 16, roof: 'flat', room: 1, doors: [[810, 622]], windows: 8, note: 'concrete and steel at the wall\'s foot; the generators along its north side, the seized containers in three stacks; a ladder to its roof' },
@@ -15384,7 +15585,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'gate_hut', box: [812, 572, 822, 580], floor: 870, height: 3.2, roof: 'flat', room: 3, doors: [[812, 576]] },
       { id: 'control_building', box: [828, 699, 852, 712], floor: 1024, height: 7, roof: 'flat', room: 4, doors: [[840, 699], [840, 712]], windows: 8, note: 'on the crest, up a flight of steps; the control room\'s windows on the reservoir side, its door onto the terrace; a ladder to its roof' },
       { id: 'pad_hut', box: [928, 772, 940, 784], floor: 1030, height: 3.2, roof: 'flat', room: 6, doors: [[934, 772]] },
-      { id: 'dam_stairs', box: [874, 650, 888, 692], floor: 870, height: 150, roof: 'flat', room: 7, doors: [[881, 650], [881, 692]], note: 'the inspection stairs and the lift inside the dam\'s east end: a door at its foot by the turbine hall, one on the crest' },
+      { id: 'dam_stairs', box: [874, 650, 888, 692], floor: 870, height: 150, roof: 'flat', room: 7, doors: [[881, 650]], note: 'the inspection stairs and the lift inside the dam\'s east end: a door at its foot by the turbine hall, the stairs\' top out onto the crest' },
       { id: 'tunnel', box: [480, 694, 562, 706], floor: 1022, height: 4.5, roof: 'flat', room: 8, doors: [[562, 700], [480, 700]], walls: 'rock', note: 'the maintenance tunnel through the west abutment, lit by a cable of lamps' },
       { id: 'valley_ruin', circle: [800, 60, 6], floor: 860, height: 3, roof: 'none', room: 11, doors: [[806, 60]], walls: 'stone', note: 'a roofless stone barn on the valley floor' },
       { id: 'boathouse', box: [688, 1250, 712, 1266], floor: 1015, height: 5, roof: 'pitched', room: 10, doors: [[700, 1250]], note: 'a timber boathouse on the north shore, its deck over the water' },
@@ -15432,9 +15633,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const speaker = (id) => ({ name: CAST[id].name, colour: CAST[id].colour });
 
   const PT = [
+    ['west_cliff', 300, 500, 40, ['route', 'cover']],
     ['cove', 120, 700, 1, 'search'], ['h_cove', 112, 688, 1, 'hide'], ['c_cove', 128, 714, 1, 'cover'],
     ['cp_1', 160, 668, 9, 'route'], ['cp_2', 205, 605, 22, 'route'], ['wc_path', 255, 545, 34, 'route'],
-    ['west_cliff', 300, 500, 40, ['route', 'cover']], ['h_wc', 290, 488, 40, 'hide'],
+    ['h_wc', 290, 488, 40, 'hide'],
     ['sc_1', 395, 475, 28, 'route'], ['sc_2', 520, 452, 14, 'route'], ['h_sc2', 512, 440, 12, 'hide'], ['sc_3', 640, 440, 7, 'route'],
     ['vil_w', 700, 450, 5, 'route'], ['vil_sq', 750, 455, 4, ['route', 'search']], ['h_vil', 790, 463, 4, 'hide'], ['c_vil', 790, 446, 4, 'cover'],
     ['vt_foot', 762, 470, 4, 'route'], ['vt_top', 760, 474, 16, 'post', 18], ['vil_e', 820, 455, 4, 'route'],
@@ -15466,6 +15668,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['np_1', 585, 1000, 62, 'route'], ['np_2', 690, 1150, 76, 'route'], ['h_np2', 702, 1162, 77, 'hide'], ['lh_path', 780, 1270, 88, 'route'],
     ['lh_door', 800, 1294, 90, 'door'], ['p_lh1', 788, 1286, 90, 'post'], ['p_lh2', 813, 1289, 90, 'post'], ['h_lh', 788, 1306, 90, 'hide'],
     ['lh_in', 800, 1299, 90, 'route', 16], ['lh_gallery', 800, 1296, 118, ['route', 'post'], 17], ['lh_lamp', 800, 1301, 118, 'search', 17],
+    ['wc_shot', 308, 500, 40, 'route'],
   ];
   const CHAINS = [
     ['cove', 'cp_1', 'cp_2', 'wc_path', 'west_cliff', 'sc_1', 'sc_2', 'sc_3', 'vil_w', 'vil_sq', 'vil_e', 'hb_1', 'pier_root', 'pier_mid', 'pier_head'],
@@ -15482,6 +15685,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['vil_sq', 'rr_1', 'rr_2', 'rr_3', 'rd_road', 'radar', 'radar_hill'], ['cove', 'wp_1', 'wp_2', 'wp_3', 'radar'], ['wp_2', 'h_wp2'],
     ['radar', 'rd_hut', 'p_rd_off'], ['radar', 'p_radar1'], ['radar', 'p_radar2'], ['radar', 'rd_mast'], ['radar', 'h_radar'],
     ['radar', 'np_1', 'np_2', 'lh_path', 'lh_door', 'lh_in', 'lh_gallery', 'lh_lamp'], ['np_2', 'h_np2'], ['lh_door', 'p_lh1'], ['lh_door', 'p_lh2'], ['lh_door', 'h_lh'],
+    ['west_cliff', 'wc_shot'],
   ];
   const ROUTES = [
     { id: 'hask_loop', stops: ['cn_office', 'pier_end', 'deck_w'], waits: [61.2, 36.9, 144.3], loop: true },
@@ -15554,8 +15758,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm7', number: 7, name: 'Skarra Light', act: 2, day: 21,
     map: { w: 1600, d: 1600 },
-    start: { clock: 19 + 10 * H, place: 'west_cove', facing: 100 },
-    par: { easy: 2700, normal: 2700, hard: 2700 },
+    start: { clock: 19 + 10 * H, place: 'west_cliff', facing: 98 },
+    par: { easy: 2100, normal: 2100, hard: 2100 },
     pay: { main: 5000, optional: 1000 },
     wind: { from: 0, base: 10, gust: 3, zones: [] },
     masks: 7,
@@ -15658,8 +15862,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     radio: [
       { id: 'fl_1', who: 'oriel', text: 'Skarra Light. Thirty years I kept that lamp. Now look at it, dark over a gun ship.' },
       { id: 'fl_2', who: 'nell', text: 'The Vell Maren, off the harbour. The barge runs crates out to her every four minutes.' },
-      { id: 'fl_3', who: 'nell', text: 'You\'re in the west cove, {name}. Sunset in twenty minutes, and the wind straight off the sea.' },
-      { id: 'r_start', who: 'nell', text: 'Hask first. His office is in the cannery; he walks out to the pier and rides the barge to the ship.', when: { on: 'start', delay: 4 }, unless: haskDown },
+      { id: 'fl_3', who: 'nell', text: 'You\'re on the west cliff, {name}. Sunset in twenty minutes, and the wind straight off the sea.' },
+      { id: 'r_start', who: 'nell', text: 'Hask first. His office is in the cannery, 650 metres straight ahead; he walks out to the pier and rides the barge to the ship.', when: { on: 'start', delay: 4 }, unless: haskDown },
       { id: 'r_wind', who: 'nell', text: 'Ten metres a second from the north, gusting thirteen. At long range that\'s metres, not centimetres.', when: { on: 'start', delay: 24 } },
       { id: 'r_cliff', who: 'nell', text: 'The pier is about 600 metres east of you, the wind full from your left.', when: { on: 'reach', area: 'west_cliff' }, unless: haskDown },
       { id: 'r_pier', who: 'nell', text: 'Hask is on the pier\'s head, waiting on the barge, his two back at the root. He won\'t stand there long.', when: { on: 'event', id: 'hask_on_pier' }, unless: haskDown },
@@ -15758,8 +15962,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 20, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[800, 1520, 160], [760, 1150, 140], [1100, 600, 90], [1180, 420, 60], [700, 380, 70], [260, 560, 60], [150, 690, 12]],
-      lookAt: [[800, 1300, 110], [900, 600, 10], [1250, 350, 20], [900, 420, 4], [750, 455, 6], [300, 500, 42], [120, 700, 2]],
+      path: [[800, 1520, 160], [760, 1150, 140], [1100, 600, 90], [1180, 420, 60], [700, 380, 70], [211, 513, 80], [275, 503, 55]],
+      lookAt: [[800, 1300, 110], [900, 600, 10], [1250, 350, 20], [900, 420, 4], [750, 455, 6], [300, 500, 42], [300, 500, 41]],
     },
     endCard: K.endCard,
     ambience: { id: 'm7_island', bed: 'the surf on the rocks and the north wind; the ship\'s cranes and her generators across the water', masks: ['cranes', 'ship horn', 'surf'] },
@@ -15837,8 +16041,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'keepers_house', box: [812, 1296, 826, 1306], floor: 90, height: 4, roof: 'pitched', note: 'the keeper\'s cottage, empty' },
       { id: 'village_tower', box: [757, 471, 763, 477], floor: 4, height: 12, roof: 'flat', room: 18, note: 'the village chapel\'s bell tower, its top at h 16' },
       { id: 'pier_hut', box: [862, 450, 874, 458], floor: 4, height: 3, roof: 'flat', room: 19, doors: [[868, 450]] },
-      { id: 'deckhouse', box: [1242, 292, 1258, 312], floor: 14, height: 14, roof: 'flat', room: 21, doors: [[1250, 312]], note: 'the Vell Maren\'s deckhouse aft: the crew\'s mess and the captain\'s office below, the bridge on top (h 28) with its wings' },
-      { id: 'engine_room', box: [1244, 318, 1256, 336], floor: 6, height: 7.5, roof: 'flat', room: 23, note: 'under the aft deck, a ladder down from the hatch' },
+      { id: 'deckhouse', box: [1242, 292, 1258, 312], floor: 14, height: 14, roof: 'flat', room: 21, doors: [[1250, 312], [1250, 292]], note: 'the Vell Maren\'s deckhouse aft: the crew\'s mess and the captain\'s office below, the bridge on top (h 28) with its wings' },
+      { id: 'engine_room', box: [1244, 318, 1256, 336], floor: 6, height: 7.5, roof: 'flat', room: 23, under: 'vell_maren_deck', note: 'under the aft deck, a ladder down from the hatch' },
     ],
     houses: [
       { road: 'quay_road', from: 0, to: 2, sides: 'north', spacing: 11, depth: 9, storeys: [2, 2], seed: 71, clear: ['cliff_pier'] },
@@ -15882,6 +16086,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const DRIVE = 88;
 
   const PT = [
+    ['ex_top', 304, 505.4, 64, ['route', 'cover'], 1],
+    ['ex_start', 288, 503, 24, 'route'],
     ['wq_start', 150, 400, 2, 'route'], ['h_wq', 134, 408, 2, 'hide'], ['c_wq', 168, 394, 2, 'cover'], ['wq_boat', 122, 334, 2, 'route'], ['wq_notice', 157, 407, 2, 'search'],
     ['qr_0', 6, 425, 3, 'route'], ['qr_1', 190, 425, 3, 'route'], ['p_qw', 240, 414, 3, 'post'], ['qr_2', 300, 428, 3, 'route'],
     ['qr_3', 420, 430, 3, 'route'], ['qr_lamp', 480, 431, 3, 'route'], ['qr_3b', 520, 432, 3, 'route'], ['p_qm', 528, 408, 3, 'post'], ['mb_quay', 516, 404, 3, 'search'],
@@ -15943,7 +16149,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     ['qr_3b', 'p_qm'], ['qr_3b', 'mb_quay'], ['qr_3b', 'c_crates'], ['qr_4', 'h_nets'], ['qr_5', 'p_offq'],
     ['qr_7', 'p_pier'], ['qr_7', 'yp_1', 'yp_2', 'yp_end', 'yacht_deck'],
     ['qr_5', 'fh_door', 'fh_in'], ['fh_door', 'p_fun'], ['fh_door', 'fs_1', 'fs_2', 'fs_3', 'fs_4', 'fs_5', 'fs_top', 'gate_apron'],
-    ['qr_2', 'ot_1', 'ot_2', 'ex_sq'], ['ex_sq', 'p_ex'], ['ex_sq', 'h_ex'], ['ot_2', 'ex_lane', 'ex_door', 'ex_in', 'ex_deck'], ['ex_sq', 'ex_lane'],
+    ['qr_2', 'ot_1', 'ot_2', 'ex_sq'], ['ex_sq', 'p_ex'], ['ex_sq', 'h_ex'], ['ot_2', 'ex_lane', 'ex_door', 'ex_in', 'ex_deck'], ['ex_sq', 'ex_lane'], ['ex_lane', 'ex_start', 'ex_door'], ['ex_top', 'ex_deck'],
     ['ex_sq', 'ln_1', 'ln_2', 'ln_3', 'ln_4', 'ln_5'], ['ln_3', 'h_ln'], ['ln_4', 'c_ln'], ['ln_3', 'cr_2'], ['ln_5', 'cr_4'],
     ['qr_3', 'cr_0', 'cr_1', 'cr_2', 'cr_3', 'cr_4', 'gate_apron'],
     ['gate_apron', 'p_gate1'], ['gate_apron', 'gate_out'], ['gate_out', 'p_gate2'], ['gate_out', 'ft_door', 'ft_in'],
@@ -16023,7 +16229,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     { id: 'hv_arch', type: 'heavy', look: 'heavy', at: 'arch_m', facing: 180 },
     { id: 'hv_station', type: 'heavy', look: 'heavy', at: 'p_station', facing: 90 },
     { id: 'hv_barracks', type: 'heavy', look: 'heavy', at: 'bk_door', facing: 90 },
-    { id: 'mor', type: 'named', named: true, look: 'mor', weapon: 'none', armed: false, at: 'gh_balc', route: 'mor_loop', safe: 'gh_vault' },
+    { id: 'mor', type: 'named', named: true, look: 'mor', weapon: 'none', armed: false, at: 'gh_balc', facing: 270, route: 'mor_loop', safe: 'gh_vault' },
     { id: 'esc_1', type: 'heavyEscort', look: 'heavy', escortOf: 'mor', at: 'gh_corr', alarmPost: 'v_post1', hold: PHONE_HOLD },
     { id: 'esc_2', type: 'heavyEscort', look: 'heavy', escortOf: 'mor', at: 'gh_corr', alarmPost: 'v_post2', hold: PHONE_HOLD },
     { id: 'esc_3', type: 'heavyEscort', look: 'heavy', escortOf: 'mor', at: 'gh_land', alarmPost: 'gh_vstair', hold: PHONE_HOLD },
@@ -16044,13 +16250,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const def = {
     id: 'm8', number: 8, name: 'The Old Citadel', act: 2, day: 23,
     map: { w: 1500, d: 1300 },
-    start: { clock: 22.5, place: 'west_quays', facing: 70 },
+    start: { clock: 22.5, place: 'clock_deck', facing: 59, floor: 'exchange_stairs' },
     par: { easy: 3000, normal: 3000, hard: 3000 },
     pay: { main: 6000, optional: 1000 },
     wind: { from: 225, base: 11, gust: 4, zones: [] },
     masks: 8,
 
     places: {
+      clock_deck: { x: 304, z: 505.4, h: 64, name: 'the old exchange\'s clock deck' },
+      exchange_foot: { x: 288, z: 503, h: 24, name: 'the old exchange\'s foot' },
       west_quays: { x: 150, z: 400, h: 2, spec: [150, 400, 2], name: 'the west quays' },
       citadel: { x: 750, z: 750, h: 72, spec: [750, 750, 72], name: 'the Citadel\'s star-shaped walls' },
       courtyard: { x: 750, z: 750, h: 62, spec: [750, 750, 62], name: 'the courtyard' },
@@ -16164,8 +16372,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     radio: [
       { id: 'fl_1', who: 'nell', text: 'Arventa, {name}. The whole harbour is under the storm, and the Citadel is lit up above it like a party.' },
       { id: 'fl_2', who: 'oriel', text: 'My boats wait under the north water gate all night. Come back to them.' },
-      { id: 'fl_3', who: 'nell', text: 'You\'re on the west quays. The rain hides your steps. The lightning hides nothing, so move between the flashes.' },
-      { id: 'r_start', who: 'nell', text: 'Mor is up there with three men in armour, and the Citadel\'s own people. Thale is on his way.', when: { on: 'start', delay: 4 }, unless: { on: 'eliminate', target: 'mor' } },
+      { id: 'fl_3', who: 'nell', text: 'You\'re on the old exchange\'s clock deck. The rain hides your steps. The lightning hides nothing, so move between the flashes.' },
+      { id: 'r_start', who: 'nell', text: 'Mor is on the governor\'s balcony, 510 metres straight ahead, with three men in armour. Thale is coming.', when: { on: 'start', delay: 0 }, unless: { on: 'eliminate', target: 'mor' } },
       { id: 'r_dark', who: 'nell', text: 'The city\'s lamps light the quays, the stairs, the courtyard. Everything else is rain and dark. Use it.', when: { on: 'start', delay: 14 } },
       { id: 'r_siren', who: 'nell', text: 'Storm siren every five minutes, eight seconds of it. One more cover for your shots.', when: { on: 'clock', at: 22.5 + 5 * H - 12 * S } },
       { id: 'r_mor_balcony', who: 'nell', text: 'Mor is on his balcony, the study behind him. Grey coat. He likes to watch the storm.', when: { on: 'event', id: 'mor_on_balcony' }, unless: { on: 'eliminate', target: 'mor' } },
@@ -16186,7 +16394,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'r_ops_run', who: 'seawall', text: 'Moving the Director. Stairs, then the quay. The contractor is somewhere above us.', when: { on: 'event', id: 'thale_runs', delay: 2 } },
       { id: 'r_thale_pier', who: 'nell', text: 'He\'s at the yacht. Twenty seconds and she casts off.', when: { on: 'event', id: 'thale_at_pier' }, unless: { on: 'eliminate', target: 'thale' } },
     ].concat(END.radio, [
-      { id: 'r_out', who: 'nell', text: 'Two ways out: Oriel\'s boats at the north water gate, or back down to the boat at the west quays.', when: { on: 'objective', id: END.choice.objective, delay: 7 } },
+      { id: 'r_out', who: 'nell', text: 'Two ways out: Oriel\'s boats at the north water gate, or down to the boat at the west quays.', when: { on: 'objective', id: END.choice.objective, delay: 7 } },
       { id: 'r_cells', who: 'nell', text: 'Two men on the cells\' door at this hour. Oriel\'s son is behind it, if he\'s anywhere.', when: { on: 'look', targets: ['g_cells1', 'g_cells2'], optic: 'any', hold: 1.5 }, unless: { on: 'objective', id: 'free_ivo' } },
       { id: 'r_ivo', who: 'oriel', text: 'Ivo... Thank you, {name}.', when: { on: 'objective', id: 'free_ivo' } },
       { id: 'r_ivo_nell', who: 'nell', text: 'He knows the way down to the water gate. Oriel\'s boats know him.', when: { on: 'objective', id: 'free_ivo', delay: 5 } },
@@ -16202,7 +16410,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       { id: 'tip_choice', text: 'Thale runs for his yacht. Shoot him, or hold your fire and let the inquiry have him: your call.', key: 'Left button', when: { on: 'event', id: 'thale_runs' } },
     ],
     checkpoints: [
-      { id: 'inside_or_perch', when: { any: [{ on: 'reach', area: 'inside_walls' }, { on: 'reach', area: 'exchange_deck' }] } },
+      { id: 'inside_or_perch', when: { on: 'reach', area: 'inside_walls' } },
       { id: 'mor_down', when: { on: 'objective', id: 'eliminate_mor' } },
       { id: 'drive', when: { on: 'objective', id: 'take_drive' } },
       { id: 'upload', when: { on: 'objective', id: 'send_proof' } },
@@ -16269,8 +16477,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     flight: {
       seconds: 20, radio: ['fl_1', 'fl_2', 'fl_3'],
-      path: [[1480, 60, 60], [1120, 260, 70], [905, 380, 60], [700, 520, 90], [760, 760, 120], [860, 900, 115], [520, 640, 90], [180, 420, 30]],
-      lookAt: [[1480, 85, 30], [905, 362, 3], [685, 452, 5], [700, 650, 66], [769, 772, 74], [850, 900, 95], [300, 503, 64], [150, 400, 3]],
+      path: [[1480, 60, 60], [1120, 260, 70], [905, 380, 60], [700, 520, 90], [760, 760, 120], [860, 900, 115], [226.9, 459.0, 104], [282.6, 492.5, 79]],
+      lookAt: [[1480, 85, 30], [905, 362, 3], [685, 452, 5], [700, 650, 66], [769, 772, 74], [850, 900, 95], [300, 503, 64], [304, 505.4, 65]],
     },
     endCard: K.endCard,
     ambience: { id: 'm8_storm', bed: 'the city in a storm: heavy rain on stone, gutters running, the wind in the rigging below', masks: ['thunder', 'storm siren', 'funicular'] },
@@ -16280,7 +16488,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       lightning: { every: [15, 30], flash: 0.3, thunder: [3, 12] },
     },
     lamps: [
-      { x: 790, z: 724, h: 66, r: 20 }, { x: 769, z: 744, h: 66, r: 16 }, { x: 735, z: 760, h: 66, r: 18 }, { x: 745, z: 768, h: 77, r: 6 },
+      { x: 790, z: 724, h: 66, r: 20 }, { x: 769, z: 744, h: 66, r: 16 }, { x: 735, z: 760, h: 66, r: 18 }, { x: 745.8, z: 766.7, h: 77, r: 6 },
       { x: 740, z: 612, h: 72, r: 24 },
       { x: 682, z: 470, h: 14, r: 12 }, { x: 682, z: 510, h: 26, r: 12 }, { x: 683, z: 550, h: 38, r: 12 }, { x: 684, z: 590, h: 50, r: 12 }, { x: 685, z: 625, h: 62, r: 12 },
       { x: 240, z: 422, h: 7, r: 12 }, { x: 360, z: 426, h: 7, r: 12 }, { x: 480, z: 430, h: 7, r: 12 }, { x: 600, z: 432, h: 7, r: 12 }, { x: 686, z: 440, h: 8, r: 14 },
@@ -16326,6 +16534,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         { id: 'nw_bastion_yard', circle: [660, 848, 14], h: 74, edge: 4 },
         { id: 'ne_bastion', circle: [856, 896, 24], h: 75, edge: 6 },
         { id: 'water_gate', box: [770, 1188, 830, 1222], h: 2, edge: 6 },
+        { id: 'cells_step', box: [688, 805, 692, 808], h: 63, edge: 0 },
+        { id: 'terrace_step', box: [733, 646, 737, 649], h: 67, edge: 0 },
       ],
       structures: [
         { id: 'balcony', box: [741, 760, 748, 776], top: 74, kind: 'balcony' },
@@ -16430,12 +16640,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     barge_hide: 'Hide among the crates', master_ledger: 'Take the master ledger', lamp_switch: 'Light the lamp', cold_room_door: 'Open the cold room',
     archive_drive: 'Take the archive drive', mor_key: 'Take his key', signal_station: 'Start the upload', substation: 'Cut the power', cell_door: 'Open the cells' };
 
-  const MISS = { shows: 8, shots: 10, short: 2 };
+  const MISS = { shows: 8, shots: 10, short: 2, near: 2.5, body: 0.5 };
+  const PASS_FROM = 15;
+  const HIT = { shows: 3 };
   const LOOK_MAX = 2000;
   const LOOK_OUT = { hit: false, dist: 0, x: 0, y: 0, z: 0, what: '', ref: null, zone: '', material: '' };
   const STOPPED_BY = { earth: 'the ground', stone: 'stone', concrete: 'a wall', wood: 'wood', trunk: 'a tree', metal: 'metal', steel: 'metal', machine: 'metal', cardoor: 'a vehicle', glass: 'glass', canvas: 'canvas', water: 'the water', flesh: 'a body' };
   const TRACKS = [];
-  for (let i = 0; i < 32; i++) TRACKS.push({ id: 0, on: false, shot: 0, d: 0, ox: 0, oy: 0, oz: 0, fx: 0, fy: 0, fz: 0, rx: 0, rz: 0, ux: 0, uy: 0, uz: 0, crossed: false, dx: 0, dy: 0, person: false, stopped: '', stoppedAt: 0, aimRef: null });
+  for (let i = 0; i < 32; i++) TRACKS.push({ id: 0, on: false, shot: 0, d: 0, ox: 0, oy: 0, oz: 0, fx: 0, fy: 0, fz: 0, rx: 0, rz: 0, ux: 0, uy: 0, uz: 0, crossed: false, dx: 0, dy: 0, person: false, stopped: '', stoppedAt: 0, aimRef: null,
+    dot: false, dd: 0, pr: Infinity, pdx: 0, pdy: 0, pd: 0, dotMan: false });
   function missPart(v, up, down) {
     const a = Math.abs(v);
     if (a < 0.05) return '';
@@ -16451,6 +16664,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     useThing: '', useT: 0, things: [], byId: Object.create(null), lookPlaces: [], ended: false, ruskSent: null,
     tipQueue: [], tipNow: null, tipWait: 0, docQueue: [], docNow: null, notice: null, flight: null,
     missLine: null, MISS,
+    hitLine: null, HIT,
     frame: { x: 0, y: 0, z: 0, looking: '', optic: '', lookDist: Infinity, alarmed: 0, nearestAlarmed: Infinity, generalAlarm: false },
 
     arenaOf(kind, world, EW) {
@@ -16569,14 +16783,18 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       const HK = CW.MissionHooks && CW.MissionHooks[id];
       if (HK && HK.setup) { try { M.hooks = HK.setup(M, o.from || null) || null; } catch (e) { report('hooks', e); M.hooks = null; } }
       if (o.from) M._restore(o.from);
-      else { try { CW.MissionSave.begin(M.run, M.api); } catch (e) { report('begin', e); } }
+      else {
+        const sf = def.start.floor && (def.climbs || []).find((c) => c.id === def.start.floor), sp = def.places[def.start.place];
+        if (sf && sp && G.player) G.player.setFloor(M.floorOf(sf), sp.x, D0 - sp.z);
+        try { CW.MissionSave.begin(M.run, M.api); } catch (e) { report('begin', e); }
+      }
       if ((def.lamps || []).some((l) => typeof l.from === 'number' || l.power)) M.lampsNow();
       if (o.from) {
         M._replayActs();
         if (M.hooks && M.hooks.restore) { try { M.hooks.restore(o.from); } catch (e) { report('hooks restore', e); } }
       }
       if (o.flight && !o.from && def.flight && Array.isArray(def.flight.path) && def.flight.path.length > 1) M._flightStart();
-      M.missLine = null;
+      M.missLine = null; M.hitLine = null;
       for (let i = 0; i < TRACKS.length; i++) { TRACKS[i].on = false; TRACKS[i].id = 0; }
       if (S) S.stepHook = M._shotStep;
       M.on = true;
@@ -16586,7 +16804,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     stop() {
       M.on = false;
       M._lampKey = '';
-      M.missLine = null;
+      M.missLine = null; M.hitLine = null;
       if (CW.Game) {
         CW.Game.mission = 0; CW.Game.sunrise = null; CW.Game.sunset = null;
         if (CW.Game.shooting && CW.Game.shooting.stepHook === M._shotStep) CW.Game.shooting.stepHook = null;
@@ -16655,6 +16873,26 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         };
       },
     },
+    freeSpot(x, y, z) {
+      const def = M.def, T = M.world && M.world.terrain;
+      if (!def || !def.walk) return null;
+      const inB = (b, px, pz, pad) => (b.box ? px > b.box[0] + pad && px < b.box[2] - pad && pz > b.box[1] + pad && pz < b.box[3] - pad : Math.hypot(px - b.circle[0], pz - b.circle[1]) < b.circle[2] - pad);
+      const walls = (b, py) => py > b.floor - 1.5 && py < b.floor + b.height - 0.5;
+      const closed = (b) => (!!b.room || b.roof === 'none') && !(b.open || []).length && (b.locked || !(b.doors || []).length);
+      const shut = (def.buildings || []).find((b) => closed(b) && inB(b, x, z, 0) && walls(b, y) &&
+        !def.walk.points.some((p) => inB(b, p.x, p.z, 0.3) && walls(b, p.y)));
+      if (!shut) return null;
+      const linked = Object.create(null);
+      for (const l of def.walk.links) { linked[l[0]] = 1; linked[l[1]] = 1; }
+      let best = null, bd = Infinity;
+      for (const p of def.walk.points) {
+        if (!linked[p.id] || (def.buildings || []).some((b) => inB(b, p.x, p.z, -0.5))) continue;
+        if (T && T.groundData && Math.abs(p.y - T.groundData(p.x, p.z)) > 0.6) continue;
+        const d = Math.hypot(p.x - x, p.z - z);
+        if (d < bd) { bd = d; best = p; }
+      }
+      return best;
+    },
     _restore(rec) {
       const G = CW.Game, D = M.def.map.d, En = G.enemies, P = CW.People;
       try {
@@ -16662,6 +16900,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         G.player.place(h.pos[0], D - h.pos[2], h.facing);
         const cf = h.floor && (M.def.climbs || []).find((c) => c.id === h.floor);
         if (cf) G.player.setFloor(M.floorOf(cf), h.pos[0], D - h.pos[2]);
+        const free = cf ? null : M.freeSpot(h.pos[0], h.pos[1], h.pos[2]);
+        if (free) G.player.place(free.x, D - free.z, h.facing);
         G.player.setStance(h.stance || 'stand');
         G.cam.yaw = h.facing; G.cam.pitch = 0;
         if (G.hero && typeof h.health === 'number') G.hero.health = Math.min(G.hero.max, h.health);
@@ -16693,6 +16933,11 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
             if (r.state === 'dead') S.kill(q.i, false, true); else if (r.state === 'out') S.knockOut(q.i);
             if (r.body && r.state !== 'alive') {
               q.x = r.body.pos[0]; q.y = r.body.pos[1]; q.z = D - r.body.pos[2];
+              const pd = M.def.people.find((x) => x.id === r.id), mv = pd && pd.movedFrom;
+              if (mv && !r.body.hidden && Math.hypot(r.body.pos[0] - mv[0], r.body.pos[2] - mv[1]) < 3 && Math.abs(r.body.pos[1] - mv[2]) < 1.5) {
+                const w = M.def.walk.points.find((x) => x.id === pd.at);
+                if (w) { q.x = w.x + (r.body.pos[0] - mv[0]); q.y = w.y + (r.body.pos[1] - mv[2]); q.z = D - (w.z + (r.body.pos[2] - mv[1])); }
+              }
               if (r.body.hidden) { const k = r.body.spot && S.walk ? S.walk.index(r.body.spot) : -1; q.hidden = k >= 0 ? k : 0; if (k >= 0 && S.hiddenAt) S.hiddenAt[k]++; }
               if (r.body.found === true) q.found = true;
             } else if (q.life === P.LIFE.UP) {
@@ -16731,6 +16976,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       if (!M.on || !M.run || !(dt > 0)) return;
       const G = CW.Game, run = M.run, def = M.def, p = G.player, D = def.map.d;
       if (run.phase === 'extracted' || run.phase === 'failed') return;
+      const SH = G.shooting;
+      if (M.hitLine && M.hitLine.at < 0 && SH && !(SH.run && SH.run.on)) M.hitLine.at = SH.time;
       const hrs = def.start.clock + run.clock / 3600;
       if (Math.abs(hrs - G.hours) > 1 / 240) G.setTime(hrs);
       M._arrivals();
@@ -16955,6 +17202,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         const pt = on ? c.top : c.foot, y = on ? c.h : M._climbFoot(c);
         const d = Math.hypot(pt[0] - p.x, (D - pt[1]) - p.z);
         if (d <= CLIMB_REACH && Math.abs(y - p.y) <= 1.2 && d < bd) { bd = d; best = 'climb:' + c.id; }
+        if (c.out && !p.floor) {
+          const dt = Math.hypot(c.top[0] - p.x, (D - c.top[1]) - p.z);
+          if (dt <= CLIMB_REACH && Math.abs(c.h - p.y) <= 1.2 && dt < bd) { bd = dt; best = 'climb:' + c.id; }
+        }
       }
       return best;
     },
@@ -16966,7 +17217,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       const c = (M.def.climbs || []).find((x) => x.id === cid), p = CW.Game.player, D = M.def.map.d;
       if (!c || !p) return false;
       if (p.floor && p.floor.id === c.id) { p.place(c.foot[0], D - c.foot[1], p.yaw); return true; }
+      if (c.out && !p.floor && Math.abs(c.h - p.y) <= 1.2 && Math.hypot(c.top[0] - p.x, (D - c.top[1]) - p.z) <= CLIMB_REACH) { p.place(c.foot[0], D - c.foot[1], p.yaw); return true; }
       p.setFloor(M.floorOf(c), c.top[0], D - c.top[1]);
+      if (c.out && Math.abs(M.world.terrain.height(p.x, p.z) - c.h) < 0.4) p.floor = null;
       return true;
     },
     floorOf(c) { const D = M.def.map.d; return { id: c.id, y: c.h, x0: c.box[0], x1: c.box[2], z0: D - c.box[3], z1: D - c.box[1] }; },
@@ -17000,7 +17253,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     _verb(id) {
       if (id.indexOf('climb:') === 0) {
         const c = (M.def.climbs || []).find((x) => 'climb:' + x.id === id), on = CW.Game.player.floor;
-        return c && c.how === 'ladder' ? (on ? 'Climb down' : 'Climb the ladder') : (on ? 'Go down the stairs' : 'Go up the stairs');
+        const top = on || (c && c.out && Math.abs(c.h - CW.Game.player.y) <= 1.2);
+        return c && c.how === 'ladder' ? (top ? 'Climb down' : 'Climb the ladder') : (top ? 'Go down the stairs' : 'Go up the stairs');
       }
       const th = M.def.things[id];
       if (!th) return 'Use';
@@ -17027,6 +17281,28 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       const k = M._trackOf(e.id, true);
       if (!k) return;
       k.on = false;
+      const Dd = S.dot;
+      if (Dd && Dd.on && Dd.ok && Dd.alpha > 0 && Dd.dist > 1) {
+        k.dot = true; k.dd = Dd.dist; k.pr = Infinity; k.pdx = 0; k.pdy = 0; k.pd = 0;
+        const O = S._zObj, w = O && O.on ? O.who : null;
+        k.dotMan = false;
+        if (w && !(w.life && w.life.state === 'dead')) {
+          const hx = w.x + O.dx - cam.pos.x, hy = w.y + O.dy - cam.pos.y, hz = w.z + O.dz - cam.pos.z;
+          const f = hx * cam.fwd.x + hy * cam.fwd.y + hz * cam.fwd.z;
+          if (f > 0 && Math.abs(Math.sqrt(hx * hx + hy * hy + hz * hz) - Dd.dist) <= MISS.short) {
+            const sy = Math.sin(cam.viewYaw), cy = Math.cos(cam.viewYaw), sp = Math.sin(cam.viewPitch), cp = Math.cos(cam.viewPitch);
+            const gr = ((cy * hx + sy * hz) / f) * 1000 - Dd.right, gd = (-(-sy * sp * hx + cp * hy + cy * sp * hz) / f) * 1000 - Dd.down;
+            k.dotMan = (Math.sqrt(gr * gr + gd * gd) * f) / 1000 <= MISS.body;
+          }
+        }
+        k.d = 0; k.ox = cam.pos.x; k.oy = cam.pos.y; k.oz = cam.pos.z;
+        k.crossed = false; k.dx = 0; k.dy = 0; k.person = false; k.stopped = ''; k.stoppedAt = 0;
+        k.aimRef = null;
+        k.shot = M.run.stats.shots;
+        k.on = true;
+        return;
+      }
+      k.dot = false;
       let look = null;
       try { look = S.look(cam, LOOK_MAX, LOOK_OUT); } catch (er) { report('shot line', er); return; }
       if (!look || !look.hit || !(look.dist > 1)) return;
@@ -17056,7 +17332,9 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     },
     _shotStep(bl) {
       const k = TRACKS[bl.slot];
-      if (!k || !k.on || k.id !== bl.id || k.crossed) return;
+      if (!k || !k.on || k.id !== bl.id) return;
+      if (k.dot) { M._passStep(k, bl.b); return; }
+      if (k.crossed) return;
       const b = bl.b;
       const s0 = (b.px - k.ox) * k.fx + (b.py - k.oy) * k.fy + (b.pz - k.oz) * k.fz;
       const s1 = (b.x - k.ox) * k.fx + (b.y - k.oy) * k.fy + (b.z - k.oz) * k.fz;
@@ -17069,6 +17347,30 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       k.dy = px * k.ux + py * k.uy + pz * k.uz;
       k.crossed = true;
     },
+    _passStep(k, b) {
+      const W = M.world && M.world.shot, P = W && W.world && W.world.people;
+      if (!P) return;
+      const ax = b.px - k.ox, ay = b.py - k.oy, az = b.pz - k.oz, bx = b.x - k.ox, by = b.y - k.oy, bz = b.z - k.oz;
+      const near2 = MISS.near * MISS.near, from2 = PASS_FROM * PASS_FROM;
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i], life = p.data && p.data.life;
+        if (!p.placed || !life || life.state === 'dead') continue;
+        const w = p.w, cx = (w[7] + w[10]) * 0.5 - k.ox, cy = (w[8] + w[11]) * 0.5 - k.oy, cz = (w[9] + w[12]) * 0.5 - k.oz;
+        const c2 = cx * cx + cy * cy + cz * cz;
+        if (c2 < from2) continue;
+        const s0 = ax * cx + ay * cy + az * cz, s1 = bx * cx + by * cy + bz * cz;
+        if (!(s0 < c2 && s1 >= c2)) continue;
+        const u = (c2 - s0) / (s1 - s0);
+        const dx = ax + (bx - ax) * u - cx, dy = ay + (by - ay) * u - cy, dz = az + (bz - az) * u - cz;
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 > near2 || r2 >= k.pr * k.pr) continue;
+        const L = Math.sqrt(c2), fx = cx / L, fy = cy / L, fz = cz / L, hz = Math.sqrt(fx * fx + fz * fz) || 1;
+        const rx = -fz / hz, rz = fx / hz;
+        k.pr = Math.sqrt(r2); k.pd = L;
+        k.pdx = dx * rx + dz * rz;
+        k.pdy = -dx * rz * fy + dy * (rz * fx - rx * fz) + dz * rx * fy;
+      }
+    },
     onShotLanded(e) {
       if (!M.on || !M.run || !e) return;
       const S = CW.Game.shooting, r = S && S.rifle;
@@ -17079,11 +17381,20 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       if (k.person) return;
       if (M.level !== 'hard') {
         const text = M._missText(k);
-        if (text) M.missLine = { text, at: CW.Game.shooting ? CW.Game.shooting.time : 0, shot: k.shot };
+        if (text) { M.missLine = { text, at: CW.Game.shooting ? CW.Game.shooting.time : 0, shot: k.shot }; M.hitLine = null; }
       }
       M.run.event('miss', {});
     },
     _missText(k) {
+      if (k.dot) {
+        const stoppedShort = k.stopped && k.stoppedAt > 0 && k.dd - k.stoppedAt > MISS.short;
+        if (k.pr <= MISS.near && !(stoppedShort && (k.dotMan || k.stoppedAt < k.pd))) {
+          const up = missPart(k.pdy, 'high', 'low'), side = missPart(k.pdx, 'right', 'left');
+          return up && side ? up + ', ' + side : up || side || 'where the red dot was';
+        }
+        if (stoppedShort) return 'short: ' + (STOPPED_BY[k.stopped] || 'something') + ' at ' + Math.round(k.stoppedAt) + ' m';
+        return 'where the red dot was';
+      }
       if (k.crossed) {
         const up = missPart(k.dy, 'high', 'low'), side = missPart(k.dx, 'right', 'left');
         return up && side ? up + ', ' + side : up || side || 'where you aimed';
@@ -17099,6 +17410,11 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       const G = CW.Game, En = G.enemies;
       if (e.what === 'person' && e.ref && e.ref.data && En && e.ref.data.scene === En) {
         const rec = e.ref.data, q = En.S.people[rec.i];
+        const down = e.result === 'kill', lives = !down && !!q && q.life !== CW.People.LIFE.DEAD;
+        if (M.level !== 'hard' && (down || lives)) {
+          M.hitLine = { text: (down ? 'Down, ' : 'Hit, ') + Math.round(e.dist || 0) + ' m', at: -1, shot: M.run.stats.shots };
+          M.missLine = null;
+        }
         if (e.result === 'kill' || e.result === 'wound') {
           M.lastHow[rec.i] = { how: 'shot', dist: e.dist || 0, zone: e.zone || '', t: En.S.t };
           M.run.event('hit', { kill: e.result === 'kill', dist: e.dist || 0, zone: e.zone || '', double: false, civilian: !!rec.civilian, named: !!rec.named, moving: !!(q && q.moving), bled: false });
@@ -17285,7 +17601,8 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         let len = 0;
         const pt = (id) => def.walk.points.find((x) => x.id === id);
         if (v) for (let i = 1; i < v.path.length; i++) { const p0 = pt(v.path[i - 1]), p1 = pt(v.path[i]); if (p0 && p1) len += Math.hypot(p1.x - p0.x, p1.z - p0.z); }
-        M.arrivals.push({ at: run.clock + (v ? len / v.speed : 0), people: a.people, x: v ? v.parks[0] : 0, z: v ? D - v.parks[1] : 0 });
+        const out = typeof a.out === 'number' && a.out >= 0 ? a.out : v ? len / v.speed : 0;
+        M.arrivals.push({ at: run.clock + out, people: a.people, x: v ? v.parks[0] : 0, z: v ? D - v.parks[1] : 0 });
       } else if (a.act === 'tag') {
         for (const id of a.things || []) { const t = M.byId[id]; if (t) t.tagged = true; run.event('tag', { target: id, first: true, team: 'thing' }); }
       } else if (a.act === 'fire') {
@@ -17454,7 +17771,7 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         radio: M.radio ? M.radio.text : null, tips: M.tips.length, checkpoint: run.checkpoint, unseen: run.unseen, markers: M.markers([]).map((m) => m.id),
         usable: M.usable(), report: M.report ? { time: M.report.time, stars: M.report.stars, pay: M.report.pay.total, xp: M.report.xp.total } : null, failure: M.failure,
         flight: M.flight ? +M.flight.t.toFixed(2) : -1, tip: M.tipNow ? M.tipNow.id : '', tipsWaiting: M.tipQueue.length, doc: M.docNow ? M.docNow.id : '', notice: M.notice ? M.notice.text : '',
-        missLine: M.missLine ? M.missLine.text : '', missShot: M.missLine ? M.missLine.shot : 0,
+        missLine: M.missLine ? M.missLine.text : '', missShot: M.missLine ? M.missLine.shot : 0, hitLine: M.hitLine ? M.hitLine.text : '',
         quickSavesLeft: run.quickSavesLeft, radioLog: run.radio.log.length };
     },
   };
@@ -18393,10 +18710,17 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
   const T = (s) => (CW.MissionReport ? CW.MissionReport.timeText(s) : String(s));
   const int = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
+  const zeroKeys = () => {
+    try {
+      const St = CW.Settings, d = CW.Save && CW.Save.data;
+      if (St && d) return St.keyName(St.keyFor(d, 'zeroUp')) + ' and ' + St.keyName(St.keyFor(d, 'zeroDown'));
+    } catch (e) { }
+    return 'Up and Down';
+  };
   const LEVELS = Object.freeze([
-    Object.freeze({ id: 'easy', name: 'Easy', line: 'Enemies need 1.5x as long to see you and do half the damage. A mark shows where the bullet lands. Quick saves any time. Pay x0.8.' }),
-    Object.freeze({ id: 'normal', name: 'Normal', line: 'The wind readout, the range in the scope and the objective markers. 3 quick saves.' }),
-    Object.freeze({ id: 'hard', name: 'Hard', line: 'Enemies see you in 0.75x the time and do 1.5x the damage. No wind readout, no markers, the zero by hand, no quick saves. Pay x1.3, XP x1.2.' }),
+    Object.freeze({ id: 'easy', name: 'Easy', line: 'The red dot. Sway x0.6, a 9 s breath, health back to full. Enemies take 1.5x as long to see you, half the damage. Quick saves any time. Pay x0.8.' }),
+    Object.freeze({ id: 'normal', name: 'Normal', line: 'The red dot in the scope shows where the round lands. The wind readout, the range in the scope and the objective markers. 3 quick saves.' }),
+    Object.freeze({ id: 'hard', name: 'Hard', get line() { return 'No red dot: set the zero with ' + zeroKeys() + ', aim off by the reticle\u2019s marks. Enemies see you in 0.75x the time, 1.5x damage. Pay x1.3, XP x1.2.'; } }),
   ]);
   const LEVEL_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
   const TYPE_NAMES = { rifleman: 'riflemen', security: 'guards', escort: 'escorts', lookout: 'lookouts', marksman: 'marksmen', officer: 'officers',
@@ -20269,7 +20593,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
         }
         if (K.placing()) { c.mx = 0; c.mz = 0; }
       }
-      if (En.busy()) { c.mx = 0; c.mz = 0; }
+      if (En.busy()) {
+        c.mx = 0; c.mz = 0;
+        rifleUp = false; armAim = false; Game.scopeToggled = false;
+      }
       if (En.carrying()) {
         c.carry = En.carrySpeed(); c.crouch = false; c.prone = false; rifleUp = false; Game.scopeToggled = false;
         if (Game.player.stance !== 'stand') Game.player.changeTo('stand');
@@ -20278,10 +20605,15 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
     }
     if (S) {
       if (I.mouse.rightHit && S.binoculars) S.setBinoculars(false);
-      if (!(En && En.carrying())) S.input(I, cam, shift, locked);
+      const hand0 = S.hand(), bino0 = S.binoculars, rel0 = S.reloading();
+      if (!(En && En.carrying())) S.input(I, cam, shift, locked, rifleUp);
+      if (S.hand() !== hand0 || (S.binoculars && !bino0) || (S.reloading() && !rel0)) {
+        Game.scopeToggled = false;
+        if (s.scopeMode === 'toggle') { rifleUp = false; armAim = false; }
+      }
       if (S.binoculars) rifleUp = false;
       if (S.hand() !== 'rifle') { armAim = armAim || rifleUp; rifleUp = false; } else armAim = false;
-      if (S.binoculars || (En && En.carrying())) armAim = false;
+      if (S.binoculars || (En && (En.carrying() || En.busy()))) armAim = false;
       S.aimArm = armAim;
     }
     cam.setAim(armAim);
@@ -20420,8 +20752,10 @@ window.CW.BUILD = "1.0.1-177bec941aa44d48";
       if (Game.state !== 'play') return false;
       Game.state = 'paused';
       Game.pauseReason = reason || 'menu';
-      Game.scopeToggled = false;
-      if (Game.cam) Game.cam.setScope(false);
+      if (Game.pauseReason !== 'tip') {
+        Game.scopeToggled = false;
+        if (Game.cam) Game.cam.setScope(false);
+      }
       if (CW.Input) CW.Input.releaseAll();
       if (CW.Events) CW.Events.emit('game:state', { state: 'paused', reason: Game.pauseReason });
       return true;
@@ -22821,6 +23155,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const F = {
     root: null, nodes: {}, arms: null, rifle: null, bipod: [], matCloth: null, matGear: null, visible: true, forceHidden: false,
     _v: null,
+    REST_SPAN: 10 * Math.PI / 180,
+
+    restYaw(bodyYaw, viewYaw, aim) {
+      let rel = (viewYaw - bodyYaw) % (2 * Math.PI);
+      if (rel > Math.PI) rel -= 2 * Math.PI; else if (rel < -Math.PI) rel += 2 * Math.PI;
+      const c = Math.max(-F.REST_SPAN, Math.min(F.REST_SPAN, rel));
+      const a = aim > 0 ? (aim < 1 ? aim : 1) : 0;
+      return bodyYaw + c + (rel - c) * a;
+    },
 
     build(R3) {
       const G = CW.Geo;
@@ -22961,7 +23304,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       F.root.rotation.set(0, -pl.yaw, 0);
       N.hips.position.y = pose.hipsY + pose.bob;
       N.hips.rotation.set(-(pose.body + pose.slopePitch * pose.prone), 0, pose.slopeRoll * pose.prone * 0.5, 'XYZ');
-      N.spine.rotation.set(-pose.spine, pose.chestYaw, 0, 'YXZ');
+      N.spine.rotation.set(-pose.spine, -pose.chestYaw, 0, 'YXZ');
       const look = cam ? cam.pitch : 0;
       N.neck.rotation.set(-(pose.neck) + look * (0.55 + 0.35 * pose.aim) * (1 - pose.prone * 0.4), 0, 0);
       N.hipL.rotation.set(pose.hipL, 0, -pose.spreadL);
@@ -22982,7 +23325,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       V.pa.lerp(V.pb, pose.carry);
       V.qa.slerp(V.qb, pose.carry);
       N.shoulderR.getWorldPosition(V.e);
-      const vy = cam ? cam.yaw : pl.yaw;
+      const vy = F.restYaw(pl.yaw, cam ? cam.yaw : pl.yaw, pose.aim);
       const vp = cam ? cam.pitch * (pose.aim > 0.5 ? 1 : 0.15) : 0;
       const p = pose.prone > 0.5 ? Math.max(-0.3, Math.min(0.4, vp)) : vp;
       V.eul.set(p, -vy, 0, 'YXZ');
@@ -23430,7 +23773,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       root.rotation.set(0, -p.yaw, 0, 'YXZ');
       N.hips.position.y = pose.hipsY + pose.bob;
       N.hips.rotation.set(-pose.body, 0, 0, 'XYZ');
-      N.spine.rotation.set(-pose.spine, pose.chestYaw * 0.6, 0, 'YXZ');
+      N.spine.rotation.set(-pose.spine, -pose.chestYaw * 0.6, 0, 'YXZ');
       N.neck.rotation.set(-pose.neck + rec.aimView.pitch * 0.5 * rec.aimW, 0, 0);
       N.hipL.rotation.set(pose.hipL, 0, -pose.spreadL); N.hipR.rotation.set(pose.hipR, 0, pose.spreadR);
       N.kneeL.rotation.set(-pose.kneeL, 0, 0); N.kneeR.rotation.set(-pose.kneeR, 0, 0);
@@ -24352,6 +24695,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const healthText = (h) => txt('health', h, (v) => String(v));
 
   const P = { x: 0, y: 0, on: false };
+  const NRP = new Map();
+  function noRangeParts(ctx, why, k) {
+    let o = NRP.get(why);
+    if (o === undefined) {
+      const cut = why.indexOf(': ');
+      o = { label: cut > 0 ? why.slice(0, cut + 1) : why, value: cut > 0 ? why.slice(cut + 2) : '', k: -1, w: 0 };
+      NRP.set(why, o);
+    }
+    if (o.k !== k) { o.k = k; o.w = ctx.measureText(why).width; }
+    return o;
+  }
   function project(v, w, h, x, y, z) {
     const dx = x - v.pos.x, dy = y - v.pos.y, dz = z - v.pos.z;
     const sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), sp = Math.sin(v.pitch), cp = Math.cos(v.pitch);
@@ -24365,7 +24719,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   const HS = {
     k: 1, w: 0, h: 0, _vig: null, _vw: 0, _vh: 0, _bm: null, _bmw: 0, _bmh: 0, _bmd: 0,
-    LM: { down: 0, right: 0, time: 0, ok: false },
 
     font(px, weight) { return (weight || 600) + ' ' + Math.round(px * HS.k) + 'px system-ui, sans-serif'; },
     ink(ctx, s, x, y) {
@@ -24389,7 +24742,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     missLine(game, S) {
       const MG = CW.MissionGame;
-      if (!game.mission || !MG || !MG.on || !MG.missLine || S.level === 'hard') return '';
+      if (!game.mission || !MG || !MG.on || S.level === 'hard') return '';
+      const hl = MG.hitLine;
+      if (hl && hl.at >= 0 && S.time - hl.at < (MG.HIT ? MG.HIT.shows : 3)) return hl.text;
+      if (!MG.missLine) return '';
       const ml = MG.missLine, lim = MG.MISS ? MG.MISS.shows : 8, cap = MG.MISS ? MG.MISS.shots : 10;
       return S.time - ml.at < lim && ml.shot <= cap ? ml.text : '';
     },
@@ -24487,14 +24843,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ctx.strokeStyle = 'rgba(220,185,116,0.95)';
         ctx.beginPath(); ctx.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * share); ctx.stroke();
       }
-      if (lvl.landingMark && S.aim.holding && S.reading.ok) {
-        const LM = HS.LM, c = game.cam;
-        CW.Scope.landingMark(c.pos, c.viewYaw, c.viewPitch, S.profile(), S.zero, S.wind, S.time, S.reading.dist, LM);
-        if (LM.ok) {
-          const x = cx + LM.right * mil, y = cy + LM.down * mil, s = 6 * k;
-          ctx.strokeStyle = 'rgba(224,162,74,0.95)'; ctx.lineWidth = 1.6 * k;
-          ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s, y); ctx.closePath(); ctx.stroke();
-        }
+      const Dt = S.dot;
+      if (lvl.landingMark && Dt && Dt.alpha > 0) {
+        const x = cx + Dt.right * mil, y = cy + Dt.down * mil, rr = 2 * k;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+        ctx.globalAlpha = a * Dt.alpha;
+        if (game.sky && game.sky.night > 0.5) { ctx.fillStyle = 'rgba(255,238,220,0.8)'; ctx.beginPath(); ctx.arc(x, y, rr + 2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = 'rgba(20,0,0,0.85)'; ctx.beginPath(); ctx.arc(x, y, rr + 1, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = a * Dt.alpha * 0.95;
+        ctx.fillStyle = 'rgb(235,36,30)'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
       ctx.save();
@@ -24509,8 +24868,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       let y = y0 + lh * 1.3;
       ctx.fillText(zeroText(S.zero, lvl.autoZero ? S.zeroFrom : ''), right, y); y += lh;
       if (CW.Scope.showsRange(S.level, 'scope')) {
-        ctx.fillStyle = S.reading.ok ? INK : DIM;
-        ctx.fillText(S.reading.ok ? rangeText(Math.round(S.reading.dist)) : 'Range \u2013', right, y); y += lh;
+        const Dt = S.dot, why = lvl.landingMark && Dt && Dt.on && !Dt.ok && Dt.why && CW.Shooting.NO_RANGE ? CW.Shooting.NO_RANGE[Dt.why] || '' : '';
+        if (why) {
+          ctx.fillStyle = DIM;
+          const o = noRangeParts(ctx, why, k);
+          if (o.value && o.w > w - right - 10 * k) { ctx.fillText(o.label, right, y); y += lh; ctx.fillText(o.value, right, y); y += lh; } else { ctx.fillText(why, right, y); y += lh; }
+        } else {
+          const up = lvl.landingMark && Dt && Dt.on, ok = up ? Dt.ok : S.reading.ok;
+          ctx.fillStyle = ok ? INK : DIM;
+          ctx.fillText(ok ? rangeText(Math.round(up ? Dt.dist : S.reading.dist)) : 'Range \u2013', right, y); y += lh;
+        }
       }
       if (lvl.windReadout) { ctx.fillStyle = INK; HS.windLine(ctx, right, y, S, k); y += lh; }
       ctx.fillStyle = DIM;
@@ -25305,7 +25672,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       volume: { on: true, scale: 0.25, steps: 48, beamSteps: 24, march: 420 },
       bloom: { levels: 6 },
       dof: { on: true, scale: 0.5, taps: 48 },
-      aa: 'taa', passCap: 14, grain: 0.008, lens: true,
+      aa: 'taa', passCap: 14, grain: 0.008, lens: true, sharp: 0.5,
       clouds: 'full', stars: true, envSize: 256, lut: [256, 144],
       lights: { point: 16, spot: 4, spotShadows: 2 },
       grass: 1.0, treeFull: 800, draw: 2000, water: 3, rain: 1.0,
@@ -25319,7 +25686,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       volume: { on: true, scale: 0.25, steps: 32, beamSteps: 16, march: 360 },
       bloom: { levels: 5 },
       dof: { on: true, scale: 0.5, taps: 32 },
-      aa: 'taa', passCap: 10, grain: 0.008, lens: true,
+      aa: 'taa', passCap: 10, grain: 0.008, lens: true, sharp: 0.4,
       clouds: 'full', stars: true, envSize: 256, lut: [192, 108],
       lights: { point: 12, spot: 4, spotShadows: 2 },
       grass: 0.7, treeFull: 500, draw: 1600, water: 2, rain: 1.0,
@@ -25333,7 +25700,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       volume: { on: false, scale: 0, steps: 0, beamSteps: 6, march: 0 },
       bloom: { levels: 4 },
       dof: { on: true, scale: 0.5, taps: 16 },
-      aa: 'fxaa', passCap: 5, grain: 0, lens: false,
+      aa: 'fxaa', passCap: 5, grain: 0, lens: false, sharp: 0,
       clouds: 'simple', stars: true, envSize: 128, lut: [128, 72],
       lights: { point: 8, spot: 2, spotShadows: 0 },
       grass: 0.4, treeFull: 300, draw: 1200, water: 1, rain: 0.5,
@@ -25347,7 +25714,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       volume: { on: false, scale: 0, steps: 0, beamSteps: 0, march: 0 },
       bloom: { levels: 0 },
       dof: { on: false, scale: 0, taps: 0 },
-      aa: 'none', passCap: 1, grain: 0, lens: false,
+      aa: 'none', passCap: 1, grain: 0, lens: false, sharp: 0,
       clouds: 'simple', stars: true, envSize: 64, lut: [96, 54],
       lights: { point: 4, spot: 2, spotShadows: 0 },
       grass: 0, treeFull: 150, draw: 800, water: 0, rain: 0.25,
@@ -25377,32 +25744,47 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       return software ? 'low' : 'high';
     },
     AUTO_MS: 20,
-    AUTO_LEVELS: ['high', 'medium', 'low'],
+    ULTRA_MS: 17.5,
+    ULTRA_ROOM: 7.5,
+    ULTRA_CAP: [15, 17.5],
+    AUTO_RULE: 2,
+    AUTO_LEVELS: ['ultra', 'high', 'medium', 'low'],
     pickOf(p) {
       if (!p || typeof p !== 'object' || Array.isArray(p) || LookLevels.AUTO_LEVELS.indexOf(p.level) < 0) return null;
       const ms = p.ms && typeof p.ms === 'object' ? p.ms : null;
       const ok = (v) => typeof v === 'number' && isFinite(v) && v > 0 && v < 1e5;
       if (!ms || !ok(ms.high)) return null;
-      if (p.level !== 'high' && !ok(ms.medium) && p.level !== 'low') return null;
+      if (p.level === 'medium' && !ok(ms.medium)) return null;
+      if (p.level === 'ultra' && !ok(ms.ultra)) return null;
       return p;
     },
+    pickFresh(p) { const q = LookLevels.pickOf(p); return !!q && q.rule >= LookLevels.AUTO_RULE; },
     autoNext(level, ms) {
-      if (!(ms > LookLevels.AUTO_MS)) return '';
+      const L = LookLevels;
+      if (level === 'ultra') return ms <= L.ULTRA_MS ? '' : 'high';
+      if (!(ms > L.AUTO_MS)) {
+        if (level === 'high' && (ms <= L.ULTRA_ROOM || (ms >= L.ULTRA_CAP[0] && ms <= L.ULTRA_CAP[1]))) return 'ultra';
+        return '';
+      }
       return level === 'high' ? 'medium' : level === 'medium' ? 'low' : '';
     },
     autoText(pick, software) {
       const p = LookLevels.pickOf(pick);
       const Name = (l) => l.charAt(0).toUpperCase() + l.slice(1);
       const f = (v) => (+v).toFixed(1);
+      const has = (v) => typeof v === 'number' && isFinite(v);
       if (!p) {
         if (software) return { name: 'Auto (Low)', line: 'Auto is Low here: this browser draws without a graphics card.' };
-        return { name: 'Auto (High)', line: 'Not measured yet: High. Auto times 3 seconds on the first screen and keeps High at 20 ms a frame or less, else Medium, else Low.' };
+        return { name: 'Auto (High)', line: 'Not measured yet: High. Auto times 3 seconds on the first screen: Ultra where it holds 60 frames a second, else High at 20 ms a frame or less, else Medium, else Low.' };
       }
-      const L = Name(p.level);
-      if (p.level === 'high') return { name: 'Auto (High)', line: 'Measured here: High ' + f(p.ms.high) + ' ms a frame (20 ms or less keeps it).' };
+      const L = Name(p.level), name = 'Auto (' + L + ')';
       const parts = ['High ' + f(p.ms.high) + ' ms'];
-      if (typeof p.ms.medium === 'number' && isFinite(p.ms.medium)) parts.push('Medium ' + f(p.ms.medium) + ' ms');
-      return { name: 'Auto (' + L + ')', line: 'Measured here: ' + parts.join(', ') + ' a frame: ' + L + '.' };
+      if (has(p.ms.ultra)) parts.push('Ultra ' + f(p.ms.ultra) + ' ms');
+      if (has(p.ms.medium)) parts.push('Medium ' + f(p.ms.medium) + ' ms');
+      if (!(p.rule >= LookLevels.AUTO_RULE)) return { name, line: 'Measured by 1.0.1: ' + parts.join(', ') + '. Auto measures again on the first screen.' };
+      if (p.level === 'high' && has(p.ms.ultra)) return { name, line: 'Measured here: ' + parts.join(', ') + ' a frame: High (Ultra needs 17.5 ms or less).' };
+      if (p.level === 'high') return { name, line: 'Measured here: High ' + f(p.ms.high) + ' ms a frame (20 ms or less keeps it).' };
+      return { name, line: 'Measured here: ' + parts.join(', ') + ' a frame: ' + L + '.' };
     },
     texSize(name, group) { const t = LookLevels.get(name).tex; return t[group] !== undefined ? t[group] : 0; },
   };
@@ -27854,7 +28236,7 @@ uniform float uVignette; uniform float uGrain;
 uniform float uLens; uniform vec2 uLensC; uniform float uLensR; uniform float uLensTwin; uniform float uRimUV; uniform float uEyeRelief; uniform float uLensVig;
 uniform float uBullet; uniform float uEdgeBlur; uniform float uCool;
 uniform float uFocusNear; uniform float uFocusFar; uniform float uCocK; uniform float uCocMax;
-uniform float uLowAir; uniform float uFxaa;
+uniform float uLowAir; uniform float uFxaa; uniform float uSharp;
 uniform vec4 uLampP[16]; uniform vec3 uLampC[16]; uniform float uLampN; uniform float uHaloFloor; uniform float uHaloK;
 uniform vec4 uSunScr; uniform vec3 uSunGlare; uniform vec3 uSunShaft; uniform float uShaftN;
 // the sun's light round its disc and through the gaps toward it (round 2 of the look port's judging: "the sun a ~10 px
@@ -28065,6 +28447,21 @@ void main() {
       col = acc / 7.0;
     } else col = vec3(src(suv + off).r, src(suv).g, src(suv - off).b);
   } else col = src(suv);
+  // (1.0.2, brief item 5c: "a sharpening pass after the anti-aliasing at High and Ultra") contrast-adaptive sharpening
+  // of the temporal pass's picture outside the glass (the lens keeps its own unsharp mask below; the HUD, the reticle
+  // and the red dot are drawn on their own canvas after this): the pixel and its four neighbours, the weight from their
+  // tone-mapped brightness's local minimum and maximum (AMD's FidelityFX CAS, its five-tap form), so flat, soft areas
+  // gain the most and edges already crisp, a wire or a roof line against the sky, little; uSharp is its sharpness, 0
+  // (Medium and Low) is off
+  if (uSharp > 0.0 && uLens < 0.5 && rimBlur <= 0.0) {
+    vec3 cN = src(suv - vec2(0.0, uTexel.y)), cS = src(suv + vec2(0.0, uTexel.y));
+    vec3 cW = src(suv - vec2(uTexel.x, 0.0)), cE = src(suv + vec2(uTexel.x, 0.0));
+    float lC = lumT(col), lN = lumT(cN), lS = lumT(cS), lW = lumT(cW), lE = lumT(cE);
+    float mn = min(lC, min(min(lN, lS), min(lW, lE))), mx = max(lC, max(max(lN, lS), max(lW, lE)));
+    float amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, 1e-4), 0.0, 1.0));
+    float wS = -amp / mix(8.0, 5.0, clamp(uSharp, 0.0, 1.0));
+    col = max((col + (cN + cS + cW + cE) * wS) / (1.0 + 4.0 * wS), vec3(0.0));
+  }
   // (stage 6, H1 and round 3's R3-04: "the glass soft", "the named man cannot be read in the glass") a crisp glass: an
   // unsharp mask inside the lens (four neighbours a pixel off, half the difference added back), none at its soft rim,
   // under rain on the objective or in the bullet camera
@@ -28299,6 +28696,7 @@ void main() {
       uBullet: { value: 0 }, uEdgeBlur: { value: 0 }, uCool: { value: 0 },
       uFocusNear: { value: 1 }, uFocusFar: { value: 1e9 }, uCocK: { value: 0 }, uCocMax: { value: 1 },
       uLowAir: { value: L.name === 'low' ? 1 : 0 }, uFxaa: { value: L.aa === 'fxaa' ? 1 : 0 },
+      uSharp: { value: L.sharp || 0 },
       uSunScr: { value: new THREE.Vector4(0.5, 0.5, 0, 0.004) }, uSunGlare: { value: new THREE.Vector3() }, uSunShaft: { value: new THREE.Vector3() },
       uShaftN: { value: L.name === 'ultra' ? 40 : L.name === 'high' ? 28 : 16 },
       uMirage: { value: 0 }, uLensRain: { value: 0 }, uNV: { value: 0 },
@@ -73280,11 +73678,23 @@ void main() {
       g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.lineWidth = 1.6 * k; g.strokeStyle = 'rgba(10,10,10,0.32)'; g.stroke();
       g.beginPath(); g.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + TAU * clamp01(bolt)); g.strokeStyle = P.C.amber; g.stroke();
     }
-    if (sc.mark && sc.mark.ok !== false && typeof sc.mark.down === 'number') {
-      const x = cx + sc.mark.right * L.px, y = cy + sc.mark.down * L.px, s = 6 * k;
-      g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath();
-      g.lineWidth = 1.5 * k; g.strokeStyle = P.C.amber; g.stroke();
-    }
+  }
+
+  const DOT_RED = 'rgb(235,36,30)', DOT_EDGE = 'rgba(20,0,0,0.85)', DOT_RING = 'rgba(255,238,220,0.8)';
+  function drawDot(g, cx, cy, k, sc, h) {
+    const mk = sc.mark;
+    if (!mk || mk.ok === false || typeof mk.down !== 'number' || typeof mk.right !== 'number') return;
+    const a = typeof mk.alpha === 'number' ? clamp01(mk.alpha) : 1;
+    if (!(a > 0)) return;
+    const L = reticle(sc.zoom || 6, h, k, sc.fovY);
+    const x = cx + mk.right * L.px, y = cy + mk.down * L.px, r = 2 * k, a0 = g.globalAlpha;
+    CW.LookHUDParts.noShade(g);
+    g.globalAlpha = a0 * a;
+    if (sc.night) { g.beginPath(); g.arc(x, y, r + 2, 0, TAU); g.fillStyle = DOT_RING; g.fill(); }
+    g.beginPath(); g.arc(x, y, r + 1, 0, TAU); g.fillStyle = DOT_EDGE; g.fill();
+    g.globalAlpha = a0 * a * 0.95;
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = DOT_RED; g.fill();
+    g.globalAlpha = a0;
   }
 
   function drawTags(g, st, k, behindOk) {
@@ -73304,6 +73714,23 @@ void main() {
     const w = ZERO_WORD[from], z = Math.round(zero);
     return w ? P.memo('zf', z * 4 + ZERO_KEY[from], mkZeroValue, P, w) : P.S.metres(z);
   }
+  const NR = new Map();
+  function noRangeParts(text) {
+    let o = NR.get(text);
+    if (o === undefined) {
+      const i = text.indexOf(': ');
+      o = i > 0 ? { label: text.slice(0, i + 1), spaced: text.slice(0, i + 1) + ' ', value: text.slice(i + 2) } : { label: text, spaced: text, value: '' };
+      NR.set(text, o);
+    }
+    return o;
+  }
+  function noRangeLine(g, P, text, x, y, k, px) {
+    const o = noRangeParts(text);
+    const w = P.width(g, P.font(px, 400), o.spaced) + P.width(g, P.font(px, 500), o.value);
+    if (!o.value || w <= x - 10 * k) { P.pair(g, o.label, o.value, x, y, px, 'right'); return; }
+    P.text(g, o.label, x, y, px, 400, P.C.dim, 'right');
+    P.text(g, o.value, x, y + px * 1.15, px, 500, P.C.ink, 'right');
+  }
   function readouts(g, w, h, k, dpr, sc, cx, cy, r, a) {
     const P = CW.LookHUDParts, C = P.C, T = P.TYPE, S = P.S;
     const xl = cx - r - 46 * k, xr = cx + r + 46 * k;
@@ -73316,7 +73743,8 @@ void main() {
     P.shade(g, k, dpr);
     if (typeof sc.zero === 'number') P.pair(g, 'Zero', zeroValue(P, sc.zero, sc.zeroFrom), xl, cy + 16 * k, T.value * k, 'right');
     if (sc.rangeShow !== false) {
-      P.pair(g, 'Range', typeof sc.range === 'number' ? S.metres(sc.range) : '\u2013', xl, cy + 44 * k, T.value * k, 'right');
+      if (sc.noRange) noRangeLine(g, P, sc.noRange, xl, cy + 44 * k, k, T.small * k);
+      else P.pair(g, 'Range', typeof sc.range === 'number' ? S.metres(sc.range) : '\u2013', xl, cy + 44 * k, T.value * k, 'right');
     }
     const mt = sc.meter;
     if (mt && mt.title) {
@@ -73371,6 +73799,7 @@ void main() {
     g.globalAlpha = clamp01(a * 1.25);
     drawReticle(g, cx, cy, r, k, dpr, sc, h);
     drawTags(g, st, k, true);
+    drawDot(g, cx, cy, k, sc, h);
     g.globalAlpha = 1;
     g.restore();
     readouts(g, w, h, k, dpr, sc, cx, cy, r, a);
@@ -73707,8 +74136,46 @@ void main() {
     P.text(g, l1, x0 + ww, y, px, 400, C.ink, 'left');
     if (l2) P.text(g, l2, w / 2, y + lh, px, 400, C.ink, 'center');
   }
+  const SR = { top: 0, x0: 0, x1: 0, strip: false };
+  function scopeRadio(g, st, w, h, k, dpr) {
+    const P = CW.LookHUDParts, C = P.C, T = P.TYPE, rd = st.radio;
+    SR.top = h; SR.x0 = 0; SR.x1 = 0; SR.strip = false;
+    if (!rd || !rd.text || !CW.LookScope) return SR;
+    const L = CW.LookScope.lens(w, h, st.a === undefined ? 1 : st.a);
+    let who = '';
+    if (rd.who) { who = whos.get(rd.who); if (who === undefined) { who = rd.who + ':'; whos.set(rd.who, who); } }
+    const big = subtitlesLarge(), sz = big ? T.numeral / T.body : 1;
+    const px = (big ? T.numeral : T.body) * k, fw = P.font(px, 600), ft = P.font(px, 400);
+    const ww = who ? P.width(g, fw, who) + P.width(g, ft, ' ') : 0;
+    const glassBottom = L.cy + L.r, band = h - glassBottom, lh = 25 * k * sz, room = w - 64 * k;
+    const tw = ww + P.width(g, ft, rd.text);
+    if (tw <= room && lh <= band) {
+      const y = glassBottom + band / 2 + px * 0.36, x0 = w / 2 - tw / 2;
+      P.shade(g, k, dpr);
+      if (who) P.text(g, who, x0, y, px, 600, rd.colour || C.amber, 'left');
+      P.text(g, rd.text, x0 + ww, y, px, 400, C.ink, 'left');
+      P.noShade(g);
+      SR.top = glassBottom; SR.x0 = x0; SR.x1 = x0 + tw;
+      return SR;
+    }
+    let l1 = rd.text, l2 = '';
+    if (tw > room) { const sp = split(rd.text); l1 = sp[0]; l2 = sp[1]; }
+    const t1 = ww + P.width(g, ft, l1), t2 = l2 ? P.width(g, ft, l2) : 0, rows = l2 ? 2 : 1;
+    const yLast = h - 9 * k, y1 = yLast - (rows - 1) * lh, top = y1 - px - 7 * k, bw = Math.max(t1, t2) + 48 * k;
+    P.noShade(g);
+    g.fillStyle = 'rgba(6,7,8,0.86)';
+    g.fillRect(w / 2 - bw / 2, top, bw, h - top);
+    const x0 = w / 2 - t1 / 2;
+    P.shade(g, k, dpr);
+    if (who) P.text(g, who, x0, y1, px, 600, rd.colour || C.amber, 'left');
+    P.text(g, l1, x0 + ww, y1, px, 400, C.ink, 'left');
+    if (l2) P.text(g, l2, w / 2, yLast, px, 400, C.ink, 'center');
+    P.noShade(g);
+    SR.top = top; SR.x0 = w / 2 - bw / 2; SR.x1 = w / 2 + bw / 2; SR.strip = true;
+    return SR;
+  }
   const LBX = new Float64Array(64);
-  function markers(g, st, w, h, k, dpr) {
+  function markers(g, st, w, h, k, dpr, above) {
     const L = st.markers;
     if (!L || !L.length) return;
     const P = CW.LookHUDParts, C = P.C, T = P.TYPE;
@@ -73727,11 +74194,11 @@ void main() {
       g.lineWidth = Math.max(1, 1.4 * k); g.strokeStyle = C.amber; g.stroke();
       g.restore();
       if (m.on) {
-        let ly = m.y + r + 14 * k, free = false;
+        let ly = above ? m.y - Math.max(r, m.lift || 0) - 5 * k : m.y + r + 14 * k, free = false;
         for (let line = 0; line < 4 && !free; line++) {
           free = true;
           for (let j = 0; j < nb; j++) if (Math.abs(LBX[j * 2] - m.x) < lw && Math.abs(LBX[j * 2 + 1] - ly) < lhh) { free = false; break; }
-          if (!free) ly += lhh + 2 * k;
+          if (!free) ly += (above ? -1 : 1) * (lhh + 2 * k);
         }
         if (!free) continue;
         if (nb < 32) { LBX[nb * 2] = m.x; LBX[nb * 2 + 1] = ly; nb++; }
@@ -73802,7 +74269,10 @@ void main() {
       P.alertLine(g, B.x, B.y, k, st.alert.text, st.alert.sub, st.t || 0, dpr);
     }
     if (st.hands && !scoped) P.handsLine(g, w / 2, h - m - 96 * k, k, st.hands, dpr);
-    if (st.masked) P.maskedLine(g, w / 2 - 92 * k, lens ? underGlass(h) : h - m - (scoped ? 40 : 140) * k, k, st.masked, dpr);
+    if (st.masked) {
+      if (lens && st.radio && st.radio.text && CW.LookScope) { const L = CW.LookScope.lens(w, h, st.a === undefined ? 1 : st.a); P.maskedLine(g, L.cx + L.r + 55 * k, L.cy + 150 * k, k, st.masked, dpr); }
+      else P.maskedLine(g, w / 2 - 92 * k, lens ? underGlass(h) : h - m - (scoped ? 40 : 140) * k, k, st.masked, dpr);
+    }
   }
   function underGlass(h) { return h * (1 - (1 - 2 * CW.LookScope.LENS) / 4); }
   function compass(g, st, w, k, dpr, m) {
@@ -73966,7 +74436,7 @@ void main() {
     st.noiseLabel = null;
   }
   const RANGE = { title: '', accent: false, count: null, clock: '', clockWarn: false, sub: '', result: '', resultOk: false, resultSub: '', line: '', lineHit: false };
-  const MARK = { down: 0, right: 0, time: 0, ok: false };
+  const MARK = { down: 0, right: 0, time: 0, ok: false, alpha: 1 };
   const GS = {
     mode: 'none', a: 1, blink: 0, t: 0,
     objectives: [], wind: { angle: 0, speed: 0, show: true }, clock: null, heading: null,
@@ -73974,7 +74444,7 @@ void main() {
     weapon: { name: '', mag: 0, carried: 0, round: '', cycle: 1, kind: 'rifle' }, arm: null, spot: null, sense: [], gadget: null, meter: null, drone: null, radio: null, dot: true, tags: [], tagN: 0,
     marks: null, meters: null, hits: null, alert: null, hands: null, masked: null, bracket: null,
     miss: null,
-    scope: { zoom: 6, fovY: 0, zero: 100, zeroFrom: '', range: null, rangeShow: true, breath: 1, holding: false, locked: false, heart: 60, beat: 0, windAngle: 0, windSpeed: 0, windShow: true, rest: false, round: '', bolt: 1, mag: 0, carried: 0, night: false, nv: false, mark: null, meter: null },
+    scope: { zoom: 6, fovY: 0, zero: 100, zeroFrom: '', range: null, rangeShow: true, breath: 1, holding: false, locked: false, heart: 60, beat: 0, windAngle: 0, windSpeed: 0, windShow: true, rest: false, round: '', bolt: 1, mag: 0, carried: 0, night: false, nv: false, mark: null, noRange: '', meter: null },
     binoculars: { zoom: 4, fovY: 0, range: null, heading: 0, spot: '' },
     bullet: { phase: '', fx: null, dist: 0 },
     range: null,
@@ -74160,7 +74630,8 @@ void main() {
     sc.zero = S.zero;
     sc.zeroFrom = lvl.autoZero ? S.zeroFrom || '' : '';
     sc.rangeShow = CW.Scope.showsRange(S.level, 'scope');
-    sc.range = S.reading.ok ? Math.round(S.reading.dist) : null;
+    const Dr = S.dot, dotUp = !!(lvl.landingMark && Dr && Dr.on);
+    sc.range = dotUp ? (Dr.ok ? Math.round(Dr.dist) : null) : S.reading.ok ? Math.round(S.reading.dist) : null;
     sc.breath = S.aim.breath; sc.holding = S.aim.holding; sc.locked = !!S.aim.locked;
     sc.heart = S.aim.heart;
     const ph = (S.time * S.aim.heart / 60) % 1;
@@ -74171,10 +74642,11 @@ void main() {
     sc.meter = st.meter;
     const SCd = CW.Weapons && CW.Weapons.SCOPES ? CW.Weapons.SCOPES[S.scopeId] : null;
     sc.nv = sc.night && !!(SCd && SCd.night);
-    sc.mark = null;
-    if (st.mode === 'scope' && lvl.landingMark && S.aim.holding && S.reading.ok && cam) {
-      CW.Scope.landingMark(cam.pos, cam.viewYaw, cam.viewPitch, S.profile(), S.zero, S.wind, S.time, S.reading.dist, MARK);
-      if (MARK.ok) sc.mark = MARK;
+    sc.mark = null; sc.noRange = '';
+    const Dt = S.dot;
+    if (st.mode === 'scope' && Dt && lvl.landingMark) {
+      if (Dt.alpha > 0) { MARK.down = Dt.down; MARK.right = Dt.right; MARK.alpha = Dt.alpha; MARK.ok = true; sc.mark = MARK; }
+      if (Dt.on && !Dt.ok && Dt.why && CW.Shooting && CW.Shooting.NO_RANGE) sc.noRange = CW.Shooting.NO_RANGE[Dt.why] || '';
     }
     const b = st.binoculars;
     b.zoom = cam ? cam.binoZoom | 0 : 4;
@@ -74186,6 +74658,10 @@ void main() {
     if (st.mode === 'scope' && game.mission && MG && MG.on && MG.missLine && S.level !== 'hard') {
       const ml = MG.missLine, lim = MG.MISS ? MG.MISS.shows : 8, cap = MG.MISS ? MG.MISS.shots : 10;
       if (S.time - ml.at < lim && ml.shot <= cap) st.miss = ml.text;
+    }
+    if (st.mode === 'scope' && game.mission && MG && MG.on && MG.hitLine && S.level !== 'hard') {
+      const hl = MG.hitLine, lim = MG.HIT ? MG.HIT.shows : 3;
+      if (hl.at >= 0 && S.time - hl.at < lim) st.miss = hl.text;
     }
     return st;
   }
@@ -74245,10 +74721,11 @@ void main() {
           worldMarks(g, st, k, true);
           g.restore();
         }
-        if (st.lensMarks && st.markers) markers(g, st, w, h, k, dpr);
+        if (st.lensMarks && st.markers) markers(g, st, w, h, k, dpr, true);
         rings(g, st, w, h, k);
         lines(g, st, w, h, k, dpr, 32 * k, true);
         if (st.miss && st.mode === 'scope') missLine(g, st, w, h, k, dpr);
+        if (st.mode === 'scope') scopeRadio(g, st, w, h, k, dpr);
         if (st.health < 0.35) P.lowHealth(g, w, h, st.health, st.t || 0);
       }
       if (st.range) rangeLines(g, st, w, h, k, dpr, st.mode === 'scope' || st.mode === 'binoculars');
@@ -74257,6 +74734,7 @@ void main() {
     },
     viewFx,
     fromGame,
+    scopeRadio: SR,
     STATE: GS,
   };
   Object.defineProperty(H, 'parts', { enumerable: true, get() { return CW.LookHUDParts || null; } });
@@ -78475,7 +78953,7 @@ void main() {
       if (!CW.Game || CW.Game.state !== 'title' || !CW.UI || CW.UI.current !== 'title') return false;
       if (typeof document !== 'undefined' && document.hidden) return false;
       if (force) return true;
-      if ((CW.Debug && CW.Debug.enabled) || (CW.R3D && CW.R3D.software) || CW.LookLevels.pickOf(s.autoPick)) return false;
+      if ((CW.Debug && CW.Debug.enabled) || (CW.R3D && CW.R3D.software) || CW.LookLevels.pickFresh(s.autoPick)) return false;
       return !G.auto.blurred && !(typeof document !== 'undefined' && document.hasFocus && !document.hasFocus());
     },
     autoCheck(o) {
@@ -78496,8 +78974,8 @@ void main() {
     },
     autoEnd(level) {
       const A = G.auto, sv = CW.Save && CW.Save.data;
-      const pick = { level, ms: {}, at: Date.now() };
-      for (const k of ['high', 'medium']) if (typeof A.ms[k] === 'number') pick.ms[k] = A.ms[k];
+      const pick = { level, ms: {}, at: Date.now(), rule: CW.LookLevels.AUTO_RULE };
+      for (const k of ['high', 'ultra', 'medium']) if (typeof A.ms[k] === 'number') pick.ms[k] = A.ms[k];
       if (sv && sv.settings) { sv.settings.autoPick = pick; if (CW.Save.saveSoon) CW.Save.saveSoon(); }
       A.phase = ''; A.trial = ''; A.stopped = '';
       const r = A.resolve; A.resolve = null; A.promise = null;
@@ -78519,7 +78997,7 @@ void main() {
       const q = A.times.slice().sort((x, y) => x - y), med = q.length ? q[Math.floor((q.length - 1) / 2)] : 1e4;
       A.ms[A.trial] = Math.round(med * 10) / 10;
       const next = CW.LookLevels.autoNext(A.trial, med);
-      if (next === 'medium') { A.trial = 'medium'; A.phase = 'wait'; return; }
+      if ((next === 'medium' || next === 'ultra') && A.trial === 'high') { A.trial = next; A.phase = 'wait'; return; }
       G.autoEnd(next || A.trial);
     },
     autoState() {

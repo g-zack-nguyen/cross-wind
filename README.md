@@ -13,7 +13,7 @@ Chrome, Edge or Firefox. There is no phone or tablet version.
 - **Shift**: run
 - **C**: crouch
 - **Z**: prone
-- **Right mouse**: scope
+- **Right click**: scope on or off
 - **Left mouse**: fire
 - **Wheel**: zoom
 - **Shift in the scope**: hold breath
@@ -46,7 +46,7 @@ new version is out, the game says **New version ready** with an **Update now** b
 ## These files
 
 The finished game for GitHub Pages: 74 files in one folder, no sub-folders. A new version replaces all of
-them in one commit. Version 1.0.1 (build 1.0.1-177bec941aa44d48).
+them in one commit. Version 1.0.2 (build 1.0.2-af0aae591ee94511).
 
 Crosswind itself: all rights reserved, see LICENSE. The 3D world is drawn with three.js, under the MIT License: see
 three.LICENSE.txt.
