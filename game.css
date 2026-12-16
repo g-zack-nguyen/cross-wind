@@ -1,4 +1,4 @@
-/* Crosswind 1.0.2: the 4 stylesheet(s) of the game in their order, then the offline part of this folder. */
+/* Crosswind 1.0.3: the 4 stylesheet(s) of the game in their order, then the offline part of this folder. */
 :root {
   --ink: #f4f0e8;
   --ink-dim: rgba(244, 240, 232, 0.66);
@@ -62,7 +62,7 @@ canvas.cw-off { display: none !important; }
 .cw-no3d p, .cw-no3d li { font-size: 1rem; line-height: 1.5; color: var(--ink); }
 .cw-no3d ul { margin: 0.4rem 0 0; padding-left: 1.25rem; }
 
-.cw-name, .cw-keeptip, .cw-pause, .cw-settings { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(6, 7, 8, 0.3) 0%, rgba(6, 7, 8, 0.56) 100%); -webkit-backdrop-filter: blur(6px) saturate(0.8); backdrop-filter: blur(6px) saturate(0.8); }
+.cw-name, .cw-keeptip, .cw-news, .cw-pause, .cw-settings { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(6, 7, 8, 0.3) 0%, rgba(6, 7, 8, 0.56) 100%); -webkit-backdrop-filter: blur(6px) saturate(0.8); backdrop-filter: blur(6px) saturate(0.8); }
 .cw-panel { min-width: 25rem; max-width: 32.5rem; padding: 2.1rem 2.5rem; background: var(--glass); border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 1.1rem 3.8rem rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .cw-panel.cw-wide { max-width: 38.75rem; width: 38.75rem; }
 .cw-pause > .cw-panel { max-height: calc(100vh - 1.5rem); overflow-y: auto; }
@@ -251,6 +251,36 @@ body.cw-no3d-mode .cw-playline { display: none; }
 .cw-mk-out { border: 2px solid #70c67c; border-radius: 50%; }
 .cw-mk-tag { background: #e2483a; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .cw-mk-left { border: 2px dashed #e4b668; border-radius: 50%; }
+.cw-brief .cw-lo-rows .cw-rec.cw-rec-wide { grid-column: 1 / -1; }
+.cw-pause-mission > .cw-pause-rounds { margin: 0 0 0.15rem; text-align: center; }
+.cw-pause-rounds > .cw-keep { white-space: nowrap; }
+.cw-brief-right > * { flex-shrink: 0; }
+.cw-brief-right > .cw-brief-top { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--amber) var(--track); }
+.cw-brief-top > .cw-brief-target { flex-shrink: 0; }
+.cw-brief-top::-webkit-scrollbar { width: 6px; }
+.cw-brief-top::-webkit-scrollbar-track { background: var(--track); }
+.cw-brief-top::-webkit-scrollbar-thumb { background: var(--amber); }
+@media (max-width: 1119px) { .cw-brief .cw-lo-rows { grid-template-columns: 1fr; } }
+.cw-brief-top.cw-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4rem), rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4rem), rgba(0, 0, 0, 0.15)); }
+@media (max-height: 700px) {
+  .cw-brief .cw-brief-photo { width: 5.6rem; height: 7rem; }
+  .cw-brief .cw-brief-target { padding-bottom: 0.6rem; }
+  .cw-brief .cw-lo-head { margin: 0.45rem 0 0.25rem; }
+}
+.cw-pause-mission > .cw-pause-arms { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.05rem; margin: 0 0 0.35rem; }
+.cw-pause-arms > .cw-parm { display: inline-flex; align-items: baseline; gap: 0.4rem; white-space: nowrap; color: var(--ink-dim); }
+.cw-pause-arms > .cw-parm.cw-on { color: var(--ink); }
+.cw-parm-key { min-width: 1.35rem; padding: 0.02rem 0.32rem; border: 1px solid var(--line); border-radius: 2px; font-weight: 600; text-align: center; color: var(--ink-dim); }
+.cw-parm.cw-on .cw-parm-key { border-color: var(--amber); color: var(--amber-hi); }
+.cw-parm-n { font-variant-numeric: tabular-nums; }
+.cw-parm-tube { display: inline-block; width: 0.95rem; height: 0.3rem; border-radius: 0.15rem 0.06rem 0.06rem 0.15rem; background: currentColor; opacity: 0.85; align-self: center; }
+.cw-pause-arms > .cw-parm.cw-parm-sup { color: var(--ink); }
+.cw-hrow.cw-hweapon .cw-hkey { color: var(--amber-hi); }
+.cw-hrow.cw-hweapon .cw-hlabel { color: var(--ink); font-weight: 600; }
+.cw-hrow.cw-hweapon + .cw-hrow:not(.cw-hweapon) { margin-top: 0.55rem; }
+.cw-news-list { margin: 1rem 0 0; padding-left: 1.2rem; }
+.cw-news-list > li { margin: 0 0 0.55rem; font-size: 1rem; line-height: 1.45; color: var(--ink); }
+.cw-news-list > li:nth-child(n+5) { color: var(--ink-dim); }
 .cw-tabs { display: flex; flex-wrap: nowrap; width: max-content; max-width: 86vw; gap: 0.6rem; margin-top: 1rem; }
 .cw-tabs .cw-btn { padding: 0.6rem 1.5rem; flex: none; }
 .cw-title .cw-trainbtn { padding: 1rem 1.9rem; font-size: 1.15rem; }
