@@ -1,5 +1,5 @@
 /* Crosswind offline copy (sw.js): made by the Pages build from its template - do not edit */
-/* build 1.0.3-35bdf939bc0d0c62: a cache-first copy of the game's 69 files, each checked against its sha256 */
+/* build 1.2.0-6d8297c2388d1392: a cache-first copy of the game's 69 files, each checked against its sha256 */
 'use strict';
 (function crosswindServiceWorker(BUILD, FILES) {
   const SCOPE = new URL('./', self.location.href);
@@ -88,7 +88,7 @@
       }
     })());
   });
-})("1.0.3-35bdf939bc0d0c62", [
+})("1.2.0-6d8297c2388d1392", [
   ["apple-touch-icon.png","81daa0855cedac0fffcb566e1b0a06e5fcb3927a73f593a4d4a78b98ccece9e9"],
   ["art-bark-256.js","6c7d1edd7e196751aa451dfe07530ed9c7a008a4d25d0b5e400fb34df23c12c7"],
   ["art-bark-512.js","134e0ef5c702f843e499cb49af44d0c754cac87453e3dac1829198243cae87fc"],
@@ -151,8 +151,8 @@
   ["art-sky-256.js","9aae31610cb5fc6925ca776a155b551242bcdd035125ca786755fa7bd8c5d086"],
   ["art-sky-512.js","96db3943c8c39bb9739da425b0c5ba5e9f1d3e84114638e758c8049870f660bb"],
   ["favicon.png","277111273b64a11f20286dc0a770ebccaed802dee863e126d31c1dac5ee8b63a"],
-  ["game.css","f3d60e4bc36d5c5d2865d5bc586477c078675b5f032acdb2ec9b0c854894022b"],
-  ["game.js","20c55dc3082e187cbf170244b5107e9acccb0af64ad588b4bc9400192ab6de08"],
+  ["game.css","1bab0badd4ba2d2777e04e4e1e228cdf300ec300983e7afab2f5a137deac8fd2"],
+  ["game.js","402aeba523a2dee158c834194b93099b39c2852f08a7725e2aedca8d7bd1ce08"],
   ["icon-192.png","5fa57658c01a90fa27849d806e0836675ff4c2ff89178d4256169b76b46dc58a"],
   ["icon-512.png","698758733584508a6fbb4c4c7cde0fb4eecba4907444866fe9f1d008ae8c1d08"],
   ["index.html","23391171694ee6128a1be5446f31c4257cc5775ebe598c7d2cdad4b689507fbd"],
