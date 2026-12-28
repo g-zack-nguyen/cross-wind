@@ -7,6 +7,16 @@ An original offline sniper game for a laptop browser: scout, tag, read the wind 
 Crosswind is made for a desktop browser on a laptop or a desktop computer, with a keyboard and a mouse: Safari,
 Chrome, Edge or Firefox. There is no phone or tablet version.
 
+## What's new in 1.4.0
+
+- Shorter walks: on Easy and Normal the long walks and waits are cut short (the screen fades to their last stretch), and some missions start and end closer.
+- A save keeps the world: on Easy and Normal, Continue puts the men back where they stood and a fight back where it was.
+- Stairs, a ladder or a hatch you must use next carry the marker, and a step that uses a thing shows its distance and [E] in every view: the scope, the binoculars and the drone (Easy and Normal).
+- Mission 1's cove fight: first a spotter to shoot before his clock runs out, then the trucks' men coming down the two paths one group after another (Easy and Normal).
+- Mission 8 on Easy: in the station fight every kill counts as made under thunder, for the challenge Storm cover.
+- Mission 7's engine room and mission 8's vault are drawn from inside, and the camera stays in the room with you.
+- Everything of 1.3.0, which was never online, is in it too: one step at a time on Easy and Normal, your teammate beside you, and run speed that follows the weapon in your hands.
+
 ## Controls
 
 - **W A S D**: move
@@ -46,7 +56,7 @@ new version is out, the game says **New version ready** with an **Update now** b
 ## These files
 
 The finished game for GitHub Pages: 74 files in one folder, no sub-folders. A new version replaces all of
-them in one commit. Version 1.2.0 (build 1.2.0-6d8297c2388d1392).
+them in one commit. Version 1.4.0 (build 1.4.0-8863d73179f53df3).
 
 Crosswind itself: all rights reserved, see LICENSE. The 3D world is drawn with three.js, under the MIT License: see
 three.LICENSE.txt.

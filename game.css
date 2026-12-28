@@ -1,4 +1,4 @@
-/* Crosswind 1.2.0: the 4 stylesheet(s) of the game in their order, then the offline part of this folder. */
+/* Crosswind 1.4.0: the 4 stylesheet(s) of the game in their order, then the offline part of this folder. */
 :root {
   --ink: #f4f0e8;
   --ink-dim: rgba(244, 240, 232, 0.66);
@@ -66,6 +66,16 @@ canvas.cw-off { display: none !important; }
 .cw-panel { min-width: 25rem; max-width: 32.5rem; padding: 2.1rem 2.5rem; background: var(--glass); border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 1.1rem 3.8rem rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .cw-panel.cw-wide { max-width: 38.75rem; width: 38.75rem; }
 .cw-pause > .cw-panel { max-height: calc(100vh - 1.5rem); overflow-y: auto; }
+.cw-pause.cw-in-mission > .cw-panel { display: flex; align-items: stretch; gap: 2.2rem; width: auto; max-width: calc(100vw - 1.5rem); }
+.cw-pause.cw-in-mission .cw-pause-side { flex: 0 1 27.5rem; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.cw-pause.cw-in-mission .cw-pause-side > * { flex: none; }
+.cw-pause.cw-in-mission .cw-pause-side > .cw-pause-info { flex: 0 1 auto; min-height: 0; margin-top: 1.3rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--amber) var(--track); }
+.cw-pause.cw-in-mission .cw-pause-info::-webkit-scrollbar { width: 6px; }
+.cw-pause.cw-in-mission .cw-pause-info::-webkit-scrollbar-track { background: var(--track); }
+.cw-pause.cw-in-mission .cw-pause-info::-webkit-scrollbar-thumb { background: var(--amber); }
+.cw-pause-info.cw-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4rem), rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4rem), rgba(0, 0, 0, 0.15)); }
+.cw-pause.cw-in-mission > .cw-panel > .cw-col { flex: none; margin-top: 0; }
+.cw-pause.cw-in-mission .cw-pause-msg { width: 0; min-width: 100%; }
 .cw-panel h2 { margin: 0; font-size: 1.75rem; font-weight: 300; letter-spacing: 0.08em; }
 .cw-panel h2::before { content: ''; display: block; width: 2.2rem; height: 2px; margin-bottom: 0.9rem; background: var(--amber); }
 .cw-panel .cw-no3d h2 { margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 600; letter-spacing: 0; }
@@ -208,6 +218,23 @@ body.cw-no3d-mode .cw-playline { display: none; }
 .cw-pause-now > .cw-pause-now-line { margin: 0; color: var(--amber); }
 .cw-pause-now > .cw-pause-now-how { margin: 0.1rem 0 0; }
 .cw-mk-way { height: 0 !important; border-top: 2px dotted #e4b668; }
+.cw-pause-chain { max-width: 34em; margin: 0.35rem auto 0; text-align: left; }
+.cw-pause-chain[hidden] { display: none; }
+.cw-chain-head { margin: 0 0 0.35em; text-align: center; color: var(--ink); }
+.cw-chain { display: grid; grid-template-columns: 1.4em 1.8em 6.6em 1fr; row-gap: 0.18em; column-gap: 0.3em; font-size: 1rem; }
+.cw-chain-row { display: contents; }
+.cw-chain-row > span { color: rgba(244, 240, 232, 0.82); }
+.cw-chain-row > .cw-chain-mark { font-weight: 700; color: var(--amber); }
+.cw-chain-done > .cw-chain-mark { color: #70c67c; }
+.cw-chain-row > .cw-chain-with { font-weight: 600; }
+.cw-chain-row > .cw-chain-mate { color: #70c67c; }
+.cw-chain-done > .cw-chain-n, .cw-chain-done > .cw-chain-text, .cw-chain-passed > .cw-chain-n, .cw-chain-passed > .cw-chain-text { color: var(--ink-dim); }
+.cw-chain-cur > .cw-chain-n { font-weight: 700; color: var(--ink); }
+.cw-chain-cur > .cw-chain-text { font-weight: 700; color: var(--amber); }
+.cw-chain-opt-head { margin: 0.6em 0 0.15em; font-weight: 700; color: var(--ink-dim); }
+.cw-chain-opt { margin: 0.05em 0; font-size: 1rem; color: rgba(244, 240, 232, 0.84); }
+.cw-chain-opt-done, .cw-chain-opt-lost { color: var(--ink-dim); }
+.cw-chain-fork { margin: 0.45em 0 0; font-size: 1rem; color: var(--ink-dim); }
 .cw-intel { padding: 0.6rem 0; border-bottom: 1px solid var(--track); }
 .cw-intel-t { font-weight: 600; color: var(--amber); }
 .cw-intel p { margin: 0.22rem 0; font-size: 1rem; color: rgba(244, 240, 232, 0.84); }
