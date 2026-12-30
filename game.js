@@ -1,6 +1,6 @@
-/* Crosswind 1.4.0: the 176 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
+/* Crosswind 1.5.0: the 176 scripts of the game in the order of its index.html (three.js among them: MIT License, three.LICENSE.txt), then the offline part of this folder. */
 window.CW = window.CW || {};
-window.CW.BUILD = "1.4.0-8863d73179f53df3";
+window.CW.BUILD = "1.5.0-173bbb3b352d6145";
 (function (CW) {
   'use strict';
   const qs = (typeof location !== 'undefined' && location && location.search) || '';
@@ -101,7 +101,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
 ;
 (function (CW) {
   'use strict';
-  CW.VERSION = '1.4.0';
+  CW.VERSION = '1.5.0';
   CW.BUILD = typeof CW.BUILD === 'string' ? CW.BUILD : '';
 })(window.CW = window.CW || {});
 ;
@@ -1199,9 +1199,11 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     if (typeof w.training.done !== 'boolean') w.training.done = false;
     if (!whatsNewOk(w.whatsNew)) w.whatsNew = null;
     const before14 = (b) => { const m = /^(\d+)\.(\d+)/.exec(typeof b === 'string' ? b : ''); return !m || +m[1] < 1 || (+m[1] === 1 && +m[2] < 4); };
+    const before15 = (b) => { const m = /^(\d+)\.(\d+)/.exec(typeof b === 'string' ? b : ''); return !m || +m[1] < 1 || (+m[1] === 1 && +m[2] < 5); };
     const from = stored === undefined ? w.build : stored;
     const own = isPlain(w.whatsNew) && Array.isArray(w.whatsNew.lines) ? w.whatsNew.lines.slice(0, 8) : [];
-    if (before14(from) && !before14(buildId())) w.whatsNew = { v: '1.4', lines: own, older: before12(from) || (isPlain(w.whatsNew) && (w.whatsNew.v === '1.2' || (w.whatsNew.v === '1.3' && w.whatsNew.older === true))) };
+    if (before15(from) && !before15(buildId())) w.whatsNew = { v: '1.5', lines: own, older: before14(from) || (isPlain(w.whatsNew) && (w.whatsNew.v === '1.2' || w.whatsNew.v === '1.3' || w.whatsNew.v === '1.4' || (w.whatsNew.v === '1.5' && w.whatsNew.older === true))) };
+    else if (before14(from) && !before14(buildId())) w.whatsNew = { v: '1.4', lines: own, older: before12(from) || (isPlain(w.whatsNew) && (w.whatsNew.v === '1.2' || (w.whatsNew.v === '1.3' && w.whatsNew.older === true))) };
     else if (before13(from) && !before13(buildId())) w.whatsNew = { v: '1.3', lines: own, older: before12(from) || (isPlain(w.whatsNew) && w.whatsNew.v === '1.2') };
     else if (before12(from) && !before12(buildId())) w.whatsNew = { v: '1.2', lines: own };
     w.build = buildId();
@@ -9828,6 +9830,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       feet: asDoubles({ postY: NaN, postX: 0, postZ: 0, hold: false, fromY: NaN, walking: false, v: 0, hd: +spec.yaw || 0, thru: false, outAt: -1, stagger: 0 }, FEET),
     };
     if (spec.mine) p.mine = true;
+    if (spec.harm) p.harm = spec.harm;
     if (spec.safe) { p.safeX = +spec.safe.x || 0; p.safeZ = +spec.safe.z || 0; p.hasSafe = true; }
     if (Array.isArray(spec.positions) && spec.positions.length) {
       p.positions = new Float32Array(spec.positions.length * 2);
@@ -11235,11 +11238,11 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     let c = 0;
     if (w.range > 0 && d <= w.range) {
       c = d <= cv.near ? cv.nearChance : d >= cv.far ? cv.farChance : cv.nearChance + (cv.farChance - cv.nearChance) * (d - cv.near) / (cv.far - cv.near);
-      c *= p.type.hitScale * (!up || q.cover >= 0 || holdsPost(S, q) ? ET.STANCE_HIT.crouch : 1) * (q.feet.v > TIME.fireSpeed ? ET.RUNNING_HIT : 1) * (foeSide ? S.lv.hit : 1);
+      c *= p.type.hitScale * (!up || q.cover >= 0 || holdsPost(S, q) ? ET.STANCE_HIT.crouch : 1) * (q.feet.v > TIME.fireSpeed ? ET.RUNNING_HIT : 1) * (foeSide ? (p.harm ? p.harm.hit : S.lv.hit) : 1);
       if (c > 1) c = 1;
     }
     const hit = S.rng.next() < c;
-    const dmg = hit ? (sn ? sn.damage : w.damage * (foeSide ? S.lv.damage : 1)) : 0;
+    const dmg = hit ? (sn ? sn.damage : w.damage * (foeSide ? (p.harm ? p.harm.damage : S.lv.damage) : 1)) : 0;
     p.shots++; if (hit) p.hits++;
     S.personHit(p, q, hit, dmg);
     return true;
@@ -11388,11 +11391,11 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     let c = 0;
     if (w.range > 0 && d <= w.range) {
       c = d <= w.near ? w.nearChance : d >= w.far ? w.farChance : w.nearChance + (w.farChance - w.nearChance) * (d - w.near) / (w.far - w.near);
-      c *= p.type.hitScale * (h.stance === 'prone' ? 0.5 : h.stance === 'crouch' ? 0.8 : 1) * (h.running ? CW.EnemyTypes.RUNNING_HIT : 1) * S.lv.hit;
+      c *= p.type.hitScale * (h.stance === 'prone' ? 0.5 : h.stance === 'crouch' ? 0.8 : 1) * (h.running ? CW.EnemyTypes.RUNNING_HIT : 1) * (p.harm ? p.harm.hit : S.lv.hit);
       if (c > 1) c = 1;
     }
     const hit = S.rng.next() < c;
-    const dmg = hit ? w.damage * S.lv.damage : 0;
+    const dmg = hit ? w.damage * (p.harm ? p.harm.damage : S.lv.damage) : 0;
     p.shots++; if (hit) p.hits++;
     S.heroHit(p, hit, dmg, c);
     return true;
@@ -15000,6 +15003,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         }
         case 'heroHit': { S.heroHits++; const L = leaves('heroHit'); for (let k = 0; k < L.length; k++) latchLeaf(L[k]); break; }
         case 'heroDown': fail('hero', HERO_DOWN_TEXT); return true;
+        case 'fail': fail(String(p.id || 'fail'), String(p.text || '')); return true;
         case 'use': {
           const id = String(p.thing || '');
           if (!run.canUse(id)) return false;
@@ -16584,6 +16588,9 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
   };
   const SPOTTER = 'cove_w4_1';
   const S9_MARK = { seesArmed: 'cove' }, S9_SHOOT = { open: 'cove_shot' }, S9_CAME = { on: 'event', id: 'fight_cove_seen' };
+  const S9_MINE = { on: 'event', id: 'fight_cove_mine' };
+  const S9_ON = { word: 'Shoot', name: 'gunman', at: { fight: 'cove', sees: true, alarmed: true, within: 100, keep: true, level: 'easy' } };
+  const S10_MINE = [S9_ON, { word: 'Shoot', name: 'gunman at the landing', at: { fight: 'cove', near: 'cove', within: 45 } }];
   const S9 = {
     ka: 'Press [1] for the sniper rifle. Stay by Kade and press [C] to crouch: men come down the path.',
     kb: 'Press [1] for the sniper rifle. Stay by Kade: men come down the path to the landing.',
@@ -16591,6 +16598,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     kbAlone: 'Press [1] for the sniper rifle. Stay on the slope: men come down the path to the landing.',
     a: 'Stay by Kade and press [C] to crouch. Shoot the men who come down the path to the landing.',
     b: 'Stay by Kade. Shoot the men who come down the path to the landing.',
+    bMine: 'Stay by Kade. Shoot the men who come down the north path: Kade leaves them to you.',
     c: 'Go back up to Kade on the slope, press [C], then shoot the men on the path.',
     wa: 'Stay by Kade and press [C] to crouch. Watch the path to the landing: they are not here yet.',
     wb: 'Stay by Kade. Watch the path to the landing: they are not here yet.',
@@ -16602,9 +16610,12 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     mbAlone: 'Stay on the slope. Watch the path to the landing: more of them are coming.',
     aAlone: 'Stay on the slope and press [C] to crouch. Shoot the men who come down the path to the landing.',
     bAlone: 'Stay on the slope. Shoot the men who come down the path to the landing.',
+    bAloneMine: 'Stay on the slope. Shoot the men who come down the north path: they are yours.',
     cAlone: 'Go back up the slope, press [C], then shoot the men on the path.',
-    shoot: { word: 'Shoot', name: 'gunman', at: { fight: 'cove' } },
+    shoot: [S9_ON, { word: 'Shoot', name: 'gunman', at: { fight: 'cove' } }],
   };
+  const S9_HIS = [S9_ON, { word: 'Shoot', name: 'gunman', at: { targets: ['cove_w2_1', 'cove_w2_2', 'cove_w2_3', 'cove_w2_4', 'cove_w2_5',
+    'cove_w3_1', 'cove_w3_2', 'cove_w3_3', 'cove_w3_4', 'cove_w3_5'], shot: true } }, S9.shoot[1]];
   const S11 = {
     a: 'Go down to the boat on the beach. Stand in it 3 seconds.', b: 'Stay by the boat.', c: 'Shoot the men near the boat first.',
     ridge: 'Follow the dotted line: [W], hold [Shift] to run. Stand on the road 3 seconds.',
@@ -16677,7 +16688,8 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     worldEvents: ['rusk_at_market', 'rusk_at_office', 'rusk_on_breakwater', 'rusk_shelters', 'fight_cove',
       { id: 'rusk_out', was: { parked: 'rusk_car' } }, 'pair_m1_square', 'pair_m1_square_missed', 'pair_m1_lookouts', 'pair_m1_lookouts_missed',
       'fight_cove_held', 'fight_cove_won', 'fight_cove_lost',
-      'fight_cove_signal', 'fight_cove_spotter_down', 'fight_cove_seen'],
+      'fight_cove_signal', 'fight_cove_spotter_down', 'fight_cove_seen',
+      'fight_cove_mine'],
     things: {
       cove_shot: { kind: 'flag' },
       intel_ledger: { kind: 'intel', place: 'market_office', hold: 1 },
@@ -16856,7 +16868,9 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           { when: S9_MARK, act: S9.ma, marker: S9.shoot },
           { when: { all: [{ stance: 'crouch' }, S9_MARK] }, act: S9.mb, marker: S9.shoot },
           { when: S9_SHOOT, act: S9.a, marker: S9.shoot },
+          { when: { all: [S9_SHOOT, S9_MINE] }, act: S9.a, marker: S9_HIS },
           { when: { all: [{ stance: 'crouch' }, S9_SHOOT] }, act: S9.b, marker: S9.shoot },
+          { when: { all: [{ stance: 'crouch' }, S9_SHOOT, S9_MINE] }, act: S9.bMine, marker: S9_HIS },
           { when: { hand: 'knife' }, act: S9.ka },
           { when: { all: [{ hand: 'knife' }, { seesArmed: 'cove' }] }, act: S9.ka, marker: S9.shoot },
           { when: { all: [{ hand: 'knife' }, { stance: 'crouch' }] }, act: S9.kb },
@@ -16871,6 +16885,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           { when: { all: [KADE_DOWN, { stance: 'crouch' }, S9_MARK] }, act: S9.mbAlone, marker: S9.shoot, with: 'alone', say: 'r_s9_n' },
           { when: { all: [KADE_DOWN, S9_SHOOT] }, act: S9.aAlone, marker: S9.shoot, with: 'alone', say: 'r_s9_n' },
           { when: { all: [KADE_DOWN, { stance: 'crouch' }, S9_SHOOT] }, act: S9.bAlone, marker: S9.shoot, with: 'alone', say: 'r_s9_n' },
+          { when: { all: [KADE_DOWN, { stance: 'crouch' }, S9_SHOOT, S9_MINE] }, act: S9.bAloneMine, marker: S9_HIS, with: 'alone', say: 'r_s9_n' },
           { when: { all: [KADE_DOWN, { hand: 'knife' }] }, act: S9.kaAlone, with: 'alone', say: 'r_s9_n' },
           { when: { all: [KADE_DOWN, { hand: 'knife' }, { seesArmed: 'cove' }] }, act: S9.kaAlone, marker: S9.shoot, with: 'alone', say: 'r_s9_n' },
           { when: { all: [KADE_DOWN, { hand: 'knife' }, { stance: 'crouch' }] }, act: S9.kbAlone, with: 'alone', say: 'r_s9_n' },
@@ -16881,7 +16896,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         act: 'From the slope: shoot every armed man near the boat team.',
         next: 'Next: board the boat', marker: { word: 'Shoot', name: 'gunman at the landing', at: { fight: 'cove', near: 'cove', within: 30 } }, place: 's8_cove',
         done: { on: 'event', id: 'fight_cove_won' }, gone: { on: 'event', id: 'fight_cove_lost' }, mate: 'beside you on the slope', say: 'r_s10',
-        forms: [{ when: KADE_DOWN, with: 'alone', say: 'r_s10_n' }] },
+        forms: [{ when: S9_MINE, marker: S10_MINE }, { when: KADE_DOWN, with: 'alone', say: 'r_s10_n' }, { when: { all: [KADE_DOWN, S9_MINE] }, marker: S10_MINE, with: 'alone', say: 'r_s10_n' }] },
       { id: 's11_boat', of: 'extract', kind: 'leave', with: 'mate', text: 'Board the boat', clock: { text: '{t} left', from: 'extract' }, title: 'Board the boat',
         act: S11.a, next: '', marker: { word: 'Leave', name: 'the boat', at: 'cove_out' }, place: 'cove_out',
         done: { on: 'extracted' }, gone: { on: 'event', id: 'fight_cove_lost' }, mate: 'behind you', say: 'r_s11',
@@ -16897,6 +16912,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         done: { on: 'extracted' }, mate: '', say: '' },
     ],
     fork: 'Other way out: once Rusk is down you may leave alone by the ridge road. It starts on the terrace road behind this hill and climbs east past the windmill: no fight, no boat.',
+    forkOff: { easy: { fight: 'cove', except: 's12_ridge' } },
     guided: { teamLine: { who: 'thale', text: 'Kade goes with you: Seawall\'s own rifle. He stays at your side.' } },
     events: [
       { id: 'rusk_arrives', when: { any: [{ on: 'objective', id: 'confirm_cargo', delay: 180 }, { on: 'clock', at: 6 + 5 * H }, { on: 'step', id: 's5_wait', state: 'begun', delay: 0 }] },
@@ -16998,7 +17014,8 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       { id: 'r_s7_gone', who: 'sundown', text: 'No sight of the road gunmen. We go. Eyes open on the road.' },
       { id: 'r_s7_gone_b', who: 'sundown', text: 'He has gone to ground. We go on together, eyes on the road.' },
       { id: 'r_s8', who: 'sundown', text: 'With me to the north cove. The boat team lands there.' },
-      { id: 'r_s9', who: 'sundown', text: 'Down here by me. Crouch. They come down the path to the landing.' },
+      { id: 'r_s9', who: 'sundown', text: 'Down here by me. Crouch. They come down the path to the landing.', byLevel: { easy: 'r_s9_e' } },
+      { id: 'r_s9_e', engine: true, who: 'sundown', text: 'Down here by me. Crouch. Every man down the north path is yours: stop them before they get close, or they will hit you.', levels: ['easy'] },
       { id: 'r_s10', who: 'sundown', text: 'The boat waits off the beach. Clear the last men from the landing.' },
       { id: 'r_s11', who: 'sundown', text: 'Landing\'s clear. The boat is in. Get aboard: I am with you.' },
       { id: 'r_s5_n', who: 'nell', text: 'Rusk drives in soon. Wait there.' },
@@ -17007,7 +17024,8 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       { id: 'r_s7_gone_n', who: 'nell', text: 'No sight of the road gunmen. Go on. Eyes open on the road.' },
       { id: 'r_s7_gone_bn', who: 'nell', text: 'He has gone to ground. Go on, eyes on the road.' },
       { id: 'r_s8_n', who: 'nell', text: 'Now the north cove. The boat team lands there.' },
-      { id: 'r_s9_n', who: 'nell', text: 'Onto the slope. Crouch. They come down the path to the landing.' },
+      { id: 'r_s9_n', who: 'nell', text: 'Onto the slope. Crouch. They come down the path to the landing.', byLevel: { easy: 'r_s9_n_e' } },
+      { id: 'r_s9_n_e', engine: true, who: 'nell', text: 'Onto the slope. Crouch. Every man down the north path is yours: stop them before they get close, or they will hit you.', levels: ['easy'] },
       { id: 'r_s10_n', who: 'nell', text: 'The boat waits off the beach. Clear the last men from the landing.' },
       { id: 'r_s11_n', who: 'nell', text: 'Landing\'s clear. The boat is in. Get aboard.' },
     ],
@@ -22472,6 +22490,14 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
   const G_STEP = dbl({ n: 0, of: 0, now: false, with: '', mateName: '', text: '', count: '', clock: '', act: '', next: '', fromHere: true, done: 0, doneText: '', optional: '', doneLost: false }, ['done']);
   const G_MARK = dbl({ on: false, x: 0, y: 0, angle: 0, ga: 0, word: '', name: '', dist: -1, gd: -1, done: false, below: false, above: false, onLevel: false }, ['x', 'y', 'angle', 'ga']);
   const G_WAY = { n: 0, xy: new Float32Array(2 * DOTS.max), r: new Float32Array(DOTS.max), a: new Float32Array(DOTS.max) };
+  const WAYL = Object.freeze({ ahead: 4, back: 3, on: 12, keep: 5 });
+  const WAYL_ST = dbl({ ok: false, s: null, made: -2, feet: false }, ['made']), WAYL_N = dbl({ x: 0, y: 0, z: 0 }, ['x', 'y', 'z']), WAYL_F = dbl({ x: 0, y: 0, z: 0 }, ['x', 'y', 'z']);
+  const WAYL_PA = new Float64Array(4), WAYL_NB = new Float64Array(5), WAYL_T = new Float64Array(1);
+  const WAYL_LV = new Float64Array([NaN, NaN, 0]), WAYL_LVT = { T: null };
+  const WAYL_D = dbl({ x: 0, y: 0, z: 0 }, ['x', 'y', 'z']), WAYL_Q = dbl({ x: 0, y: 0, z: 0 }, ['x', 'y', 'z']);
+  const WAYL_DR = dbl({ s: null, made: -2.5, k: -1, x: 0.5, z: 0.5, ok: false }, ['made', 'x', 'z']);
+  const WAYL_DW = dbl({ s: null, made: -2.5, k: -1, n: -1, x0: 0.5, z0: 0.5, ok: false, x: 0.5, y: 0.5, z: 0.5, on: false }, ['made', 'x0', 'z0', 'x', 'y', 'z']);
+  const DW_JAMB = Object.freeze([0.1, 0.4, 1.25, 12, 0.15]);
   const G_MATE = { name: '', text: '', kind: '' };
   const G_PT = dbl({ id: '', x: 0, y: 0, z: 0, foot: 0, act: 'go', done: false, way: false, gx: 0, gy: 0, gz: 0, goal: 'go', word: '', name: '', step: -1, place: '', lineD: false }, ['x', 'y', 'z', 'foot', 'gx', 'gy', 'gz']);
   const G_NEAR = dbl({ id: '', x: 0, y: 0, z: 0, foot: 0 }, ['x', 'y', 'z', 'foot']);
@@ -23101,7 +23127,8 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           if ((f & F.reinf) && q.life === P.LIFE.AWAY && q.id.indexOf('reinforcement') === 0) M._menReinf(S, q);
           if (q.life !== P.LIFE.UP || q.down) continue;
           if ((q.fixedY && !q.feet.hold && !q.type.flies) || (Fy && Fy.aboard && Fy.aboard[q.i] !== 0)) continue;
-          if (!q.type.flies && !M._menSpot(S, e[1], e[2], D - e[3], x.fp, D)) continue;
+          const onSpot = Math.abs(q.x - e[1]) < 1e-6 && Math.abs(q.z - (D - e[3])) < 1e-6;
+          if (!q.type.flies && !onSpot && !M._menSpot(S, e[1], e[2], D - e[3], x.fp, D)) continue;
           M._menPlace(S, q, e, f, x, D);
           M._menState(S, q, e, f, x, D, groups);
           pairs.set(q.i, x.pr);
@@ -25114,7 +25141,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       } else M._wayOn(s, now);
       return s;
     },
-    _wayRecord(id) { return { id, via: false, gx: 0, gy: 0, gz: 0, gfoot: 0, n: 0, k: 0, endGoal: false, made: -1, floor: '', obj: '', sh: 0, px: NaN, pz: NaN, sx: 0, sz: 0, leftT: -Infinity, atT: -Infinity, pts: new Float64Array(WAY.max * 3), use: new Uint8Array(WAY.max), chk: new Uint8Array(WAY.max), door: new Uint8Array(WAY.max), qd: 0, qk: -1, qx: NaN, qz: NaN, badT: -1, bMade: -2, beyond: -1, nf: 0, nfk: -1, nfx: 0, nfy: 0, nfz: 0, jk: -1, jax: NaN, jaz: NaN, jx: NaN, jz: NaN, cbk: -1, cbx: NaN, cby: 0, cbz: NaN, cqx: NaN, cqz: NaN, back: -1, tn: 0, hb: -1, hf: false, eT: -Infinity, nvT: -Infinity }; },
+    _wayRecord(id) { return { id, via: false, gx: 0, gy: 0, gz: 0, gfoot: 0, n: 0, k: 0, endGoal: false, made: -1, floor: '', obj: '', sh: 0, px: NaN, pz: NaN, sx: 0, sz: 0, leftT: -Infinity, atT: -Infinity, pts: new Float64Array(WAY.max * 3), use: new Uint8Array(WAY.max), chk: new Uint8Array(WAY.max), door: new Uint8Array(WAY.max), qd: 0, qk: -1, qx: NaN, qz: NaN, badT: -1, bMade: -2, beyond: -1, nf: 0, nfk: -1, nfx: 0, nfy: 0, nfz: 0, jk: -1, jax: NaN, jaz: NaN, jx: NaN, jz: NaN, cbk: -1, cbx: NaN, cby: 0, cbz: NaN, cqx: NaN, cqz: NaN, back: -1, tn: 0, hb: -1, hf: false, eT: -Infinity, nvT: -Infinity, lv: new Float64Array((WAY.max + 2) * 3), lc: new Float64Array(WAY.max + 2), lw: new Int32Array(WAY.max + 2), lnv: 0, lsp: NaN, lseg: 0, lmade: -2.5, ln: -1, lp0x: NaN, lp0z: NaN, lplx: NaN, lend: false, lgx: NaN, lgz: NaN, lkl: -1, lag: false, lfar: -2.5, lfx: NaN, lfz: NaN, lnx: NaN, lny: NaN, lnz: NaN, mmade: -2.5, mn: -1, mk: 0, mfx: NaN, mfy: NaN, mfz: NaN, hd: false, hm: -4.5 }; },
     _wayTrailPut() {
       const p = CW.Game.player, R = WAY_TR, N = WAY_TRAIL.most;
       if (R.run !== M.run) { R.run = M.run; R.n = 0; R.i = 0; }
@@ -25220,6 +25247,12 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       return true;
     },
     _wayMake(s, g, now, via) {
+      const p = CW.Game.player, fx = p.x, fy = p.y, fz = p.z, r = M._wayMake0(s, g, now, via);
+      s.mmade = s.made; s.mn = s.n; s.mk = s.k; s.mfx = fx; s.mfy = fy; s.mfz = fz;
+      if (s.made >= 0) { s.hm = s.hd ? s.made : -4.5; s.hd = false; }
+      return r;
+    },
+    _wayMake0(s, g, now, via) {
       const p = CW.Game.player, D = M.def.map.d, T = M.world.terrain;
       s.gx = g.x; s.gy = g.y; s.gz = g.z; s.gfoot = g.foot; s.made = now; s.floor = p.floor ? p.floor.id : ''; s.obj = M.run.current() || '';
       s.n = 0; s.k = 0; s.endGoal = false; s.sh = 0; s.px = NaN; s.pz = NaN; s.leftT = now; s.sx = p.x; s.sz = p.z; s.via = false; s.nf = 0;
@@ -25578,6 +25611,11 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       s.k = j; s.px = NaN; s.sx = p.x; s.sz = p.z;
     },
     _wayOn(s, now) {
+      const m0 = s.made, back = s.hb >= s.k, r = M._wayOn0(s, now);
+      if (m0 >= 0 && !(s.made >= 0) && !back && s.lmade === m0 && M.stepOn() && M._wayKeep(s)) s.made = m0;
+      return r;
+    },
+    _wayOn0(s, now) {
       if (!s.n && !s.endGoal && s.made >= 0 && M.stepOn()) {
         const p = CW.Game.player;
         if (p.floor || Math.hypot(p.x - s.px, p.z - s.pz) < WAY.moved) return;
@@ -25824,8 +25862,10 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         st.clock = M._clockNow(); if (M.radio) st.radio = M.radio;
         st.markers = null; st.step = null; st.mark = null; st.way = null; st.mate = null; st.pair = null; st.marks2 = null;
         M.lensN = 0; M._crateRec.on = false; st.crate = M._crateRec;
+        WAYL_ST.ok = false;
         return true;
       }
+      M._wayLine(i);
       st.clock = M._clockNow();
       if (M.radio) st.radio = M.radio;
       st.markers = null;
@@ -25894,6 +25934,8 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         mk.below = lo; mk.onLevel = false;
         mk.above = !lo && EDGE_WORD[mk.word] === 1;
       }
+      if (mk && mk.on && !mk.done && !nxOn && !turnOn && !edgeE && WAY_DF[0] === 1 && st.way.n === 0 && (BY_WAY[mk.word] === 1 || !!cq) && WAYL_ST.ok && M.stepLine() !== null && !(v.inScope === true && v.overlay > 0.01) && v.mode !== 'drone') M._wayPinBack(mk, v, w, h);
+      if (mk && !mk.done && (!nxOn || (WAYL_DW.on && !nxBack)) && (BY_WAY[mk.word] === 1 || !!cq) && WAYL_ST.ok && !(v.inScope === true && v.overlay > 0.01) && v.mode !== 'drone') M._wayPinDoor(mk, v, w, h);
       st.mate = M._stepMate(i);
       st.pair = M._stepPair(i, v, w, h);
       const cam = CW.Game.cam, glass = !!cam && (cam.inScope || cam.scopeT > 0.5);
@@ -26281,11 +26323,14 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         return out;
       }
       let mk = sh.marker, ok = !!mk && M._stepMarkAt(mk, r, G_PT);
+      const keeps = d < 0 && j === i && !!mk && !!mk.at && mk.at.keep === true && (mk.at.level === undefined || mk.at.level === M.level), kh = keeps && !ok ? M._keptMk(i, G_PT) : null;
+      if (kh) { mk = kh; ok = true; }
       while (!ok && mk && mk.then) { mk = mk.then; ok = M._stepMarkAt(mk, r, G_PT); }
       if (!ok && sh !== r && r.marker && r.marker !== sh.marker) {
         mk = r.marker; ok = M._stepMarkAt(mk, r, G_PT);
         while (!ok && mk && mk.then) { mk = mk.then; ok = M._stepMarkAt(mk, r, G_PT); }
       }
+      if (keeps) { const K = M._mkKept || (M._mkKept = dbl({ run: null, i: -1, id: '', mk: null, t: 0 }, ['t'])); K.run = M.run; K.i = i; K.id = ok ? G_PT.id : ''; K.mk = ok ? mk : null; K.t = M.run.clock; }
       if (wf === 2 && r.marker && M._noManMk(sh.marker) && M._hitDown(i, sh) && G_HDM.id && M._stepPointAt(G_HDM.id, G_PT)) { mk = r.marker; ok = true; }
       if (!ok) {
         const A = G_AGM, En = CW.Game.enemies, S = En && En.S, qa = r.again && j === i && A.run === M.run && A.i === i && A.id && S ? S.person(A.id) : null;
@@ -26309,6 +26354,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       }
       if (np) np = held ? !M.fromHere(i) : !M._canShootMk(mk);
       if (!np && d < 0 && wf === 0 && mk.word === 'Shoot' && !mk.mate && !mk.fight && M._shotRow(r) && M._manOut(G_PT.id)) np = true;
+      if (kh) np = false;
       q.word = wf === 2 || np ? 'Watch' : mk.word; q.name = mk.name; q.act = WORD_ACT[q.word] || 'go'; q.goal = q.act;
       q.lineD = np || (mk.pick && q.word === 'Watch');
       q.done = d >= 0; q.way = false; q.gx = q.x; q.gy = q.y; q.gz = q.z; q.step = j; q.place = sh.place;
@@ -26469,7 +26515,10 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       return true;
     },
     _fightMan(mk) {
-      const run = M.run, F0 = G_FIGHT;
+      const sees = !!mk.at && mk.at.sees === true;
+      const AL = sees && mk.at.alarmed === true ? CW.People.STATE.ALARMED : -1;
+      if (sees && mk.at.level !== undefined && mk.at.level !== M.level) return -1;
+      const run = M.run, F0 = sees ? (M._fightSees || (M._fightSees = dbl({ run: null, mk: null, at: -1, i: -1 }, ['at']))) : G_FIGHT;
       if (F0.run === run && F0.mk === mk && run.clock < F0.at) return F0.i;
       F0.run = run; F0.mk = mk; F0.at = run.clock + FIGHT_EVERY; F0.i = -1;
       const TF = CW.TeamFight, En = CW.Game.enemies, S = En && En.S, p = CW.Game.player, P = CW.People;
@@ -26487,6 +26536,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           const k = men[b], q = S.people[k];
           if (!q || q.team !== 'enemy' || !q.armed || q.life !== P.LIFE.UP || q.down) continue;
           const ex = q.x - p.x, ez = q.z - p.z, d = Math.sqrt(ex * ex + ez * ez);
+          if (sees) { if ((q.seeing === true || q.state === AL) && d <= mk.within && d < bd) { bd = d; F0.i = k; } continue; }
           if (d >= bd && (!g || d >= rd)) continue;
           if (mk.near) { const nx = q.x - G_NEAR.x, nz = q.z - G_NEAR.z; if (!near || nx * nx + nz * nz > mk.within * mk.within) continue; }
           else if (d > FIGHT_REACH || !M._inSight(q)) continue;
@@ -26571,26 +26621,31 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       if (!M._wayDraws(s)) return -1;
       const p = CW.Game.player, P = s.pts, A = M.run.steps.rec(i).area;
       if (A) { const ax = p.x, az = M.def.map.d - p.z, ay = p.y; if (!(ay < A.y0 || ay > A.y1) && (A.box ? ax >= A.x0 && ax <= A.x1 && az >= A.z0 && az <= A.z1 : (ax - A.x) * (ax - A.x) + (az - A.z) * (az - A.z) <= A.r2)) return 0; }
-      if (s.k >= s.n) { const ex = s.gx - p.x, ez = s.gz - p.z; return Math.round(Math.sqrt(ex * ex + ez * ez)); }
+      const q = WAYL_Q, qf = WAYL_ST.ok && WAYL_ST.s === s && WAYL_ST.made === s.made ? WAYL_N : p;
+      q.x = qf.x; q.y = qf.y; q.z = qf.z;
+      let lo = 0;
+      if (qf === WAYL_N && s.lnv >= 2) { const e = (s.lnv - 1) * 3, ex = s.lv[e] - p.x, ez = s.lv[e + 2] - p.z; lo = Math.round(Math.sqrt(ex * ex + ez * ez)); }
+      if (s.k >= s.n) { const ex = s.gx - q.x, ez = s.gz - q.z, r = Math.round(Math.sqrt(ex * ex + ez * ez)); return r > lo ? r : lo; }
       let j0 = s.k;
       for (let j = s.k > 0 ? s.k - 1 : 0; j + 1 < s.n; j++) {
-        if (s.use[j] || Math.abs(P[j * 3 + 1] - 1.5 - p.y) > WAY.up || (j === s.back && s.k <= j) || (s.hb >= s.k && j >= s.hb)) continue;
+        if (s.use[j] || Math.abs(P[j * 3 + 1] - 1.5 - q.y) > WAY.up || (j === s.back && s.k <= j) || (s.hb >= s.k && j >= s.hb)) continue;
         const ax = P[j * 3], az = P[j * 3 + 2], ux = P[j * 3 + 3] - ax, uz = P[j * 3 + 5] - az, uu = ux * ux + uz * uz;
         if (uu < 1e-6) continue;
-        let u = ((p.x - ax) * ux + (p.z - az) * uz) / uu;
+        let u = ((q.x - ax) * ux + (q.z - az) * uz) / uu;
         if (u >= 1) continue;
         if (u < 0) u = 0;
-        const ex = p.x - ax - ux * u, ez = p.z - az - uz * u;
+        const ex = q.x - ax - ux * u, ez = q.z - az - uz * u;
         if (ex * ex + ez * ez <= WAY_ON_LEG * WAY_ON_LEG) { if (j + 1 > j0) j0 = j + 1; break; }
       }
-      let dx = P[j0 * 3] - p.x, dz = P[j0 * 3 + 2] - p.z, L = Math.sqrt(dx * dx + dz * dz);
+      let dx = P[j0 * 3] - q.x, dz = P[j0 * 3 + 2] - q.z, L = Math.sqrt(dx * dx + dz * dz);
       for (let k = j0 + 1; k < s.n; k++) { dx = P[k * 3] - P[k * 3 - 3]; dz = P[k * 3 + 2] - P[k * 3 - 1]; L += Math.sqrt(dx * dx + dz * dz); }
       if (!s.endGoal) {
         const b = s.use[s.n - 1] ? M._wayBeyond(s, i) : -1;
         if (b >= 0) L += b;
         else { dx = s.gx - P[s.n * 3 - 3]; dz = s.gz - P[s.n * 3 - 1]; L += Math.sqrt(dx * dx + dz * dz); }
       }
-      return Math.round(L);
+      const r = Math.round(L);
+      return r > lo ? r : lo;
     },
     _wayBeyond(s, i) {
       if (s.bMade === s.made) return s.beyond;
@@ -26668,6 +26723,12 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       if (pl && M._stepPointAt(pl, g)) { const w = M._wayOf(M._stepKey(pl), g, run.clock, M._stepVia(i)); if (w && w.made >= 0) { M._wayJoin(w); M._wayHeld(w); if (w.made >= 0) M._wayStuck(w); if (w.made >= 0) M._wayReach(w); } }
     },
     _wayHeld(s) {
+      if (M.stepOn() && M._wayLineOf(s) && M._wayKeep(s)) {
+        const p = CW.Game.player, k = s.k;
+        s.badT = -1;
+        if (!p.floor && k < s.n && !s.door[k] && !(s.hb >= k) && M._straight(p.x, p.z, s.pts[k * 3], s.pts[k * 3 + 2], k === s.n - 1 && s.endGoal ? s.sh : 0, 0, WAY_FINE)) { s.cbk = k; s.cbx = p.x; s.cby = p.y; s.cbz = p.z; s.cqx = s.pts[k * 3]; s.cqz = s.pts[k * 3 + 2]; }
+        return;
+      }
       const p = CW.Game.player, now = M.run.clock, k = s.k;
       if (p.floor || k >= s.n || s.door[k]) { s.badT = -1; return; }
       if (s.hb >= k) { s.badT = -1; return; }
@@ -26677,13 +26738,13 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         if (s.cbk === k && s.cqx === s.pts[k * 3] && s.cqz === s.pts[k * 3 + 2] && s.n < WAY.max && !(k < s.tn)) {
           const ex = s.cbx - p.x, ez = s.cbz - p.z;
           if (ex * ex + ez * ez < WAY_BACK * WAY_BACK) { s.badT = -1; return; }
-          if (M._straight(p.x, p.z, s.cbx, s.cbz, 0, 0, WAY_FINE)) {
+          if (!(p.blocked && M.stepOn() && ex * ex + ez * ez > WAYL.ahead * WAYL.ahead) && M._straight(p.x, p.z, s.cbx, s.cbz, 0, 0, WAY_FINE)) {
             M._wayInsert(s, k, s.cbx, s.cby + 1.5, s.cbz);
             s.badT = -1; s.cbk = -1; s.back = k; s.nf = 0; s.px = NaN; s.qk = -1; s.sx = p.x; s.sz = p.z; s.leftT = now;
             return;
           }
         }
-        s.made = -1; s.badT = -1;
+        s.made = -1; s.badT = -1; s.hd = true;
       }
     },
     _wayStuck(s) {
@@ -26793,6 +26854,197 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         if (d >= L) return;
       }
     },
+    _wayLine(i) {
+      WAYL_ST.ok = false; WAYL_ST.s = null; WAYL_ST.feet = false; WAYL_DW.on = false;
+      const s = M._stepWayRec(i), p = CW.Game.player;
+      if (s && s.hf && s.hb >= s.k && s.made >= 0 && s.lmade >= 0 && s.lmade !== s.made && s.lnv >= 2 && !p.floor && M.stepOn() && M._wayNear(s) && WAYL_NB[3] <= WAYL.keep && M._wayLevel()) { s.made = -1; s.n = 0; s.k = 0; s.hb = -1; s.hf = false; s.endGoal = false; s.nvT = M.run.clock + WAY_STUCK.fresh; return; }
+      if (!s || !M._wayDraws(s) || p.floor || !M._wayLineOf(s)) return;
+      if (s.lkl >= 0 && s.k !== s.lkl) {
+        let j = -1;
+        for (let q = 1; q < s.lnv; q++) if (s.lw[q] === s.k) { j = q; break; }
+        if (j < 0 || s.lc[j] > s.lsp + WAYL.on) { s.lag = true; s.lmade = -2.5; if (!M._wayLineOf(s)) return; }
+      }
+      if (!M._wayNear(s)) return;
+      if (WAYL_NB[3] > WAYL.keep && !(p.heldT > 0) && !p.blocked && !(s.hb >= s.k) && !(s.k < s.n && (s.door[s.k] === 1 || s.use[s.k] === 1))) { s.lag = true; s.lmade = -2.5; s.lfar = s.made; s.lfx = p.x; s.lfz = p.z; if (!M._wayLineOf(s) || !M._wayNear(s)) return; }
+      s.lnx = WAYL_NB[0]; s.lny = WAYL_NB[1]; s.lnz = WAYL_NB[2];
+      WAYL_N.x = s.lnx; WAYL_N.y = s.lny; WAYL_N.z = s.lnz;
+      s.lkl = s.k;
+      const k = s.k, A = WAYL.ahead + DOTS.from;
+      if (k < s.n && (s.door[k] === 1 || s.use[k] === 1)) { const ex = s.pts[k * 3] - p.x, ez = s.pts[k * 3 + 2] - p.z; if (ex * ex + ez * ez < A * A) return; }
+      const V = s.lv, C = s.lc;
+      let t = s.lsp + WAYL.ahead - DOTS.from;
+      for (let j = s.lseg + 1; j + 1 < s.lnv && C[j] < t + DOTS.from; j++) {
+        const ax = V[j * 3] - V[j * 3 - 3], az = V[j * 3 + 2] - V[j * 3 - 1], bx = V[j * 3 + 3] - V[j * 3], bz = V[j * 3 + 5] - V[j * 3 + 2];
+        if (ax * bx + az * bz < 0) { const c = C[j] - DOTS.from - 0.1; if (c < t) t = c > s.lsp - DOTS.from ? c : s.lsp - DOTS.from; break; }
+      }
+      WAYL_T[0] = t; M._wayLinePt(s);
+      WAYL_F.x = WAYL_PA[0]; WAYL_F.y = WAYL_PA[1]; WAYL_F.z = WAYL_PA[2];
+      const want = s.lw[(WAYL_PA[3] | 0) + 1];
+      if (want > s.k && want <= s.n && !(s.hb >= s.k) && M._wayLevel()) {
+        let kk = s.k;
+        while (kk < want && kk < s.n && s.use[kk] !== 1 && s.door[kk] !== 1) kk++;
+        if (s.endGoal && kk > s.n - 1) kk = s.n - 1;
+        if (kk > s.k) { s.k = kk; s.px = NaN; s.qk = -1; s.lkl = kk; }
+      }
+      WAYL_ST.feet = s.lc[s.lnv - 1] - s.lsp < WAYL.ahead;
+      WAYL_ST.ok = true; WAYL_ST.s = s; WAYL_ST.made = s.made;
+      M._wayDoorWait(s);
+    },
+    _wayLineOf(s) {
+      if (!(s.made >= 0)) return false;
+      if (M._wayLineOk(s)) return s.lnv >= 2;
+      return M._wayLineLay(s);
+    },
+    _wayLineOk(s) {
+      const P = s.pts, n = s.n;
+      if (n > 0) return s.lmade === s.made && s.ln === n && s.lp0x === P[0] && s.lp0z === P[2] && s.lplx === P[(n - 1) * 3] && s.lend === s.endGoal && s.lgx === s.gx && s.lgz === s.gz;
+      return s.lmade === s.made && s.ln === 0 && s.lend === s.endGoal && s.lgx === s.gx && s.lgz === s.gz;
+    },
+    _wayLineLay(s) {
+      const P = s.pts, n = s.n, l = n > 0 ? (n - 1) * 3 : 0, p0x = n > 0 ? P[0] : 0, p0z = n > 0 ? P[2] : 0, plx = n > 0 ? P[l] : 0;
+      s.lmade = s.made; s.ln = n; s.lp0x = p0x; s.lp0z = p0z; s.lplx = plx; s.lend = s.endGoal; s.lgx = s.gx; s.lgz = s.gz;
+      s.lsp = 0; s.lseg = 0;
+      const p = CW.Game.player, V = s.lv, W = s.lw, C = s.lc, most = WAY.max + 2;
+      let fx = p.x, fy = p.y, fz = p.z, k0 = s.k;
+      if (s.mmade === s.made && s.mn === n && !s.lag) { fx = s.mfx; fy = s.mfy; fz = s.mfz; if (s.mk < k0) k0 = s.mk; }
+      s.lag = false;
+      V[0] = fx; V[1] = fy; V[2] = fz; W[0] = -1;
+      let nv = 1, lastUse = false;
+      for (let j = k0; j < n && nv < most; j++) { V[nv * 3] = P[j * 3]; V[nv * 3 + 1] = P[j * 3 + 1] - 1.5; V[nv * 3 + 2] = P[j * 3 + 2]; W[nv] = j; nv++; lastUse = s.use[j] === 1; }
+      if (!s.endGoal && !lastUse && nv < most) { V[nv * 3] = s.gx; V[nv * 3 + 1] = s.gfoot; V[nv * 3 + 2] = s.gz; W[nv] = n; nv++; }
+      s.lnv = nv; C[0] = 0;
+      for (let j = 1; j < nv; j++) { const dx = V[j * 3] - V[j * 3 - 3], dz = V[j * 3 + 2] - V[j * 3 - 1]; C[j] = C[j - 1] + Math.sqrt(dx * dx + dz * dz); }
+      return nv >= 2;
+    },
+    _wayNear(s) {
+      const n = s.lnv, V = s.lv, C = s.lc, p = CW.Game.player, x = p.x, z = p.z;
+      if (n < 2) return false;
+      const lo = s.lsp - WAYL.back > 0 ? s.lsp - WAYL.back : 0, hi = s.lsp + WAYL.on < C[n - 1] ? s.lsp + WAYL.on : C[n - 1];
+      let best = Infinity, bt = s.lsp;
+      for (let j = 0; j + 1 < n; j++) {
+        if (C[j + 1] < lo || C[j] > hi) continue;
+        const ax = V[j * 3], az = V[j * 3 + 2], dx = V[j * 3 + 3] - ax, dz = V[j * 3 + 5] - az, ll = dx * dx + dz * dz, len = C[j + 1] - C[j];
+        let u = ll > 1e-9 ? ((x - ax) * dx + (z - az) * dz) / ll : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        let t = C[j] + u * len;
+        if (t < lo) t = lo; if (t > hi) t = hi;
+        const uu = len > 1e-9 ? (t - C[j]) / len : 0, ex = x - ax - dx * uu, ez = z - az - dz * uu, d = Math.sqrt(ex * ex + ez * ez);
+        if (d < best - 1e-9) { best = d; bt = t; }
+      }
+      s.lsp = bt;
+      WAYL_T[0] = bt; M._wayLinePt(s);
+      WAYL_NB[0] = WAYL_PA[0]; WAYL_NB[1] = WAYL_PA[1]; WAYL_NB[2] = WAYL_PA[2]; WAYL_NB[3] = best; WAYL_NB[4] = WAYL_PA[3];
+      s.lseg = WAYL_PA[3] | 0;
+      return true;
+    },
+    _wayLinePt(s) {
+      const n = s.lnv, V = s.lv, C = s.lc, t = WAYL_T[0];
+      if (t <= 0 || n < 2) { WAYL_PA[0] = V[0]; WAYL_PA[1] = V[1]; WAYL_PA[2] = V[2]; WAYL_PA[3] = 0; return; }
+      for (let j = 0; j + 1 < n; j++) {
+        if (t <= C[j + 1] || j + 2 === n) {
+          const l = C[j + 1] - C[j], u = l > 1e-9 ? ((t - C[j]) / l < 1 ? (t - C[j]) / l : 1) : 1;
+          WAYL_PA[0] = V[j * 3] + (V[j * 3 + 3] - V[j * 3]) * u; WAYL_PA[1] = V[j * 3 + 1] + (V[j * 3 + 4] - V[j * 3 + 1]) * u; WAYL_PA[2] = V[j * 3 + 2] + (V[j * 3 + 5] - V[j * 3 + 2]) * u; WAYL_PA[3] = j;
+          return;
+        }
+      }
+    },
+    _wayKeep(s) {
+      const p = CW.Game.player;
+      if (s.lfar === s.lmade && (p.x - s.lfx) * (p.x - s.lfx) + (p.z - s.lfz) * (p.z - s.lfz) > WAYL.keep * WAYL.keep) s.lfar = -3.5;
+      if (p.heldT > 0 || p.blocked || !(s.lnv >= 2) || s.lfar === s.lmade || !M._wayNear(s)) return false;
+      return WAYL_NB[3] <= WAYL.keep && M._wayLevel() && (WAYL_NB[4] >= 1 || p.floor || p.y - WAYL_LV[2] <= WAY.up) && !(s.hm === s.lmade && s.nf === 1 && s.k === s.nfk);
+    },
+    _wayLevel() {
+      const ix = Math.round(WAYL_NB[0]), iz = Math.round(WAYL_NB[2]);
+      const T = M.world.terrain;
+      if (!(WAYL_LVT.T === T && WAYL_LV[0] === ix && WAYL_LV[1] === iz)) { WAYL_LVT.T = T; WAYL_LV[0] = ix; WAYL_LV[1] = iz; WAYL_LV[2] = T.height(ix, iz); }
+      const land = WAYL_LV[2], y = WAYL_NB[1] - land > DOTS.floor ? WAYL_NB[1] : land, d = CW.Game.player.y - y;
+      return d <= WAY.up;
+    },
+    _wayPinBack(mk, v, w, h) {
+      const p = CW.Game.player, s = M.stepLine();
+      if (s === null) return false;
+      let j = -1;
+      for (let q = 1; q < s.lnv; q++) if (s.lw[q] === s.k) { j = q; break; }
+      if (j < 0 || !(s.lc[j] > s.lsp)) return false;
+      let a = Math.atan2(WAY_D[0] - p.x, -(WAY_D[1] - p.z)) - v.yaw;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      if (!(a > Math.PI / 2 || a < -Math.PI / 2)) return false;
+      a = a > 0 ? Math.PI / 2 : -Math.PI / 2;
+      mk.x = w / 2 + Math.sin(a) * (w / 2 - 40); mk.y = h / 2 - Math.cos(a) * (h / 2 - 40); mk.on = false; mk.angle = a; mk.ga = a;
+      mk.above = false; mk.below = false; mk.onLevel = false;
+      return true;
+    },
+    _wayPinDoor(mk, v, w, h) {
+      const s = M.stepLine();
+      if (s === null) return false;
+      const dw = WAYL_DW.on && WAYL_DW.s === s;
+      if (!dw && (!(s.k > 0) || s.k >= s.n || s.door[s.k - 1] !== 1 || s.door[s.k] === 1 || s.use[s.k] === 1)) return false;
+      const p = CW.Game.player, j = s.k - 1, k = s.k, tx = dw ? WAYL_DW.x : s.pts[j * 3], ty = dw ? WAYL_DW.y : s.pts[j * 3 + 1], tz = dw ? WAYL_DW.z : s.pts[j * 3 + 2], ex = tx - p.x, ez = tz - p.z;
+      if (!dw) {
+        if (p.floor || ex * ex + ez * ez > WAY.near * WAY.near) return false;
+        let q = -1;
+        for (let m = 1; m < s.lnv; m++) if (s.lw[m] === j) { q = m; break; }
+        if (q < 0) return false;
+        if (!(s.lc[q] > s.lsp)) { const lx = s.pts[k * 3] - tx, lz = s.pts[k * 3 + 2] - tz; if (!(lx * lx + lz * lz > 0.25) || (p.x - tx) * lx + (p.z - tz) * lz > 0) return false; }
+        const R = WAYL_DR;
+        if (R.s !== s || R.made !== s.made || R.k !== k || (p.x - R.x) * (p.x - R.x) + (p.z - R.z) * (p.z - R.z) >= WAY.every * WAY.every) {
+          R.s = s; R.made = s.made; R.k = k; R.x = p.x; R.z = p.z;
+          R.ok = M._straight(p.x, p.z, s.pts[k * 3], s.pts[k * 3 + 2], k === s.n - 1 && s.endGoal ? s.sh : 0, 0, WAY_FINE);
+        }
+        if (R.ok) return false;
+      }
+      const qx = tx - v.pos.x, qy = ty - v.pos.y, qz = tz - v.pos.z, sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), sp = Math.sin(v.pitch), cp = Math.cos(v.pitch);
+      const qf = qx * sy * cp + qy * sp - qz * cy * cp;
+      mk.above = false; mk.below = false; mk.onLevel = false;
+      if (qf >= 0.3) {
+        let qr = qx * cy + qz * sy, qu = -qx * sy * sp + qy * cp + qz * cy * sp;
+        const roll = v.roll || 0;
+        if (roll) { const c = Math.cos(roll), sr = Math.sin(roll), x2 = qr * c - qu * sr; qu = qr * sr + qu * c; qr = x2; }
+        const F = (h / 2) / Math.tan(v.fovY / 2), wx = w / 2 + (qr / qf) * F, wy = h / 2 - (qu / qf) * F;
+        if (wx > 24 && wx < w - 24 && wy > 24 && wy < h - 24) { mk.x = wx; mk.y = wy; mk.on = true; mk.angle = 0; mk.ga = 0; return true; }
+      }
+      let a = Math.atan2(ex, -ez) - v.yaw;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      mk.x = w / 2 + Math.sin(a) * (w / 2 - 40); mk.y = h / 2 - Math.cos(a) * (h / 2 - 40); mk.on = false; mk.angle = a; mk.ga = a;
+      return true;
+    },
+    _wayDoorWait(s) {
+      const R = WAYL_DW, p = CW.Game.player;
+      R.on = false;
+      if (p.floor || !(s.k > 0) || s.k > s.n) return false;
+      let kd = -1;
+      for (let j = s.k - 1; j >= 0 && j >= s.k - 4; j--) if (s.door[j] === 1) { kd = j; break; }
+      if (kd < 0 || kd + 1 >= s.n || s.use[kd + 1] === 1) return false;
+      const ex = s.pts[kd * 3] - p.x, ez = s.pts[kd * 3 + 2] - p.z;
+      if (ex * ex + ez * ez > WAY.near * WAY.near) return false;
+      if (R.s !== s || R.made !== s.made || R.k !== s.k || R.n !== s.n || (p.x - R.x0) * (p.x - R.x0) + (p.z - R.z0) * (p.z - R.z0) >= WAY.every * WAY.every) M._wayDoorRead(s, kd);
+      R.on = R.ok && ex * ex + ez * ez <= 6.25;
+      return R.on;
+    },
+    _wayDoorRead(s, kd) {
+      const R = WAYL_DW, p = CW.Game.player, P = s.pts, j = kd + 1, Pr = M.world.props;
+      R.s = s; R.made = s.made; R.k = s.k; R.n = s.n; R.x0 = p.x; R.z0 = p.z; R.ok = false;
+      const ax = P[kd * 3], ay = P[kd * 3 + 1], az = P[kd * 3 + 2], lx = P[j * 3] - ax, ly = P[j * 3 + 1] - ay, lz = P[j * 3 + 2] - az, L = Math.sqrt(lx * lx + lz * lz);
+      if (!Pr || !(L > 0.5)) return;
+      const ux = lx / L, uz = lz / L;
+      let a0 = -1, a1 = -1;
+      for (let d = 0; d <= L && d <= DW_JAMB[3]; d += DW_JAMB[0]) {
+        const x = ax + ux * d, z = az + uz * d;
+        let l = false, r = false;
+        for (let e = DW_JAMB[1]; e <= DW_JAMB[2] + 1e-9; e += DW_JAMB[4]) { if (!l && Pr.solidAt(x - uz * e, z + ux * e, 0)) l = true; if (!r && Pr.solidAt(x + uz * e, z - ux * e, 0)) r = true; }
+        if (l && r) { if (a0 < 0) a0 = d; a1 = d; } else if (a1 >= 0) break;
+      }
+      const pd = (p.x - ax) * ux + (p.z - az) * uz;
+      if (a1 < 0 || !(pd < a1) || !(pd >= a0 - 2)) return;
+      if (M._straight(p.x, p.z, P[j * 3], P[j * 3 + 2], j === s.n - 1 && s.endGoal ? s.sh : 0, 0, WAY_FINE) && M._straight(p.x, p.z, WAYL_F.x, WAYL_F.z, 0, 0, WAY_FINE)) return;
+      let u0 = -1;
+      for (let d = a1; d >= 0; d -= WAY.every) if (M._straight(p.x, p.z, ax + ux * d, az + uz * d, 0, 0, WAY_FINE)) { u0 = d; break; }
+      if (u0 < 0) return;
+      R.x = ax + ux * u0; R.y = ay + ly * (u0 / L); R.z = az + uz * u0;
+      R.ok = (R.x - p.x) * (R.x - p.x) + (R.z - p.z) * (R.z - p.z) > 0.25;
+    },
+    stepLine() { const s = WAYL_ST.ok ? WAYL_ST.s : null; return s && s.made === WAYL_ST.made && M.stepWay() === s ? s : null; },
     _stepDots(i, project, v, w, h) {
       const o = G_WAY;
       o.n = 0;
@@ -26800,7 +27052,9 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       WAY_E[0] = 0; WAY_E[1] = 0; WAY_E[2] = 0; WAY_E[3] = 0; WAY_E[8] = Infinity; WAY_E[9] = -Infinity;
       const s = M._stepDoneI() >= 0 ? null : M._stepWayRec(i);
       if (!M._wayDraws(s)) return o;
-      const p = CW.Game.player, T = M.world.terrain, np = 1 + (s.n - s.k) + (s.endGoal ? 0 : 1), k0 = h / 900, kk = h <= 1170 ? (k0 < 0.85 ? 0.85 : k0 > 1.3 ? 1.3 : k0) : k0;
+      const p = WAYL_D, on = WAYL_ST.ok && WAYL_ST.s === s && WAYL_ST.made === s.made, dw = on && WAYL_DW.on && WAYL_DW.s === s, pf = on && !WAYL_ST.feet && !dw ? WAYL_F : CW.Game.player;
+      p.x = pf.x; p.y = pf.y; p.z = pf.z;
+      const T = M.world.terrain, np = 1 + (s.n - s.k) + (s.endGoal ? 0 : 1), k0 = h / 900, kk = h <= 1170 ? (k0 < 0.85 ? 0.85 : k0 > 1.3 ? 1.3 : k0) : k0;
       const vx = v.pos.x, vy = v.pos.y, vz = v.pos.z, sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), sp = Math.sin(v.pitch), cp = Math.cos(v.pitch);
       const roll = v.roll || 0, rc = Math.cos(roll), rs = Math.sin(roll), fl = (h / 2) / Math.tan(v.fovY / 2);
       if (HM.T !== T) { HM.T = T; HM_U.fill(0); }
@@ -26809,7 +27063,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       let ax = WAY_P[0], ay = WAY_P[1], az = WAY_P[2];
       for (let j = 1; j < np && total < DOTS.to; j++) { M._stepWayPt(s, j, p); const ex = WAY_P[0] - ax, ez = WAY_P[2] - az; total += Math.sqrt(ex * ex + ez * ez); ax = WAY_P[0]; az = WAY_P[2]; }
       const fend = total < DOTS.to ? total : DOTS.to;
-      const nd = s.k < s.n && s.qk === s.k && s.qd > 0 ? 3 : 2;
+      const nd = !dw && s.k < s.n && s.qk === s.k && s.qd > 0 ? 3 : 2;
       let reach = 0;
       M._stepDotPt(s, 0, p);
       ax = WAY_P[0]; az = WAY_P[2];
@@ -26863,6 +27117,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       WAY_P[0] = s.gx; WAY_P[1] = s.gfoot; WAY_P[2] = s.gz;
     },
     _stepDotPt(s, j, p) {
+      if (WAYL_DW.on && WAYL_DW.s === s && WAYL_ST.ok && WAYL_ST.s === s) { if (j === 0) { WAY_P[0] = p.x; WAY_P[1] = p.y; WAY_P[2] = p.z; } else { WAY_P[0] = WAYL_DW.x; WAY_P[1] = WAYL_DW.y - 1.5; WAY_P[2] = WAYL_DW.z; } return; }
       if (j === 0 && s.nf === 1 && s.k === s.nfk) { WAY_P[0] = s.nfx; WAY_P[1] = s.nfy; WAY_P[2] = s.nfz; return; }
       if (j < 2 || s.k >= s.n) { M._stepWayPt(s, j, p); return; }
       const k = s.k, ax = s.pts[k * 3], ay = s.pts[k * 3 + 1] - 1.5, az = s.pts[k * 3 + 2];
@@ -27749,9 +28004,19 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       return !M._canShootMk(mk) || M._manOut(G_WN.id);
     },
     _manOut(id) { const En = CW.Game.enemies, S = En && En.S, q = id && S ? S.person(id) : null, L = CW.People.LIFE; return !!q && M._upQ(q) && q.life !== L.WOUNDED && q.life !== L.AWAY && !M._shotI(q.i); },
+    _keptMk(i, o) {
+      const K = M._mkKept, run = M.run, En = CW.Game.enemies, S = En && En.S;
+      if (!K || K.run !== run || K.i !== i || !K.id || !K.mk || !S || run.clock - K.t > 5) return null;
+      const q = S.person(K.id), mk = K.mk;
+      if (!q || q.team !== 'enemy' || !q.armed || q.life !== CW.People.LIFE.UP || q.down || !M._shotI(q.i)) return null;
+      if (mk.near) { if (!M._stepPointAt(mk.near, G_NEAR)) return null; const nx = q.x - G_NEAR.x, nz = q.z - G_NEAR.z; if (nx * nx + nz * nz > mk.within * mk.within) return null; }
+      M._personPt(q, o);
+      return mk;
+    },
     _shownMk(i, sh) {
       const r = M.run.steps.rec(i);
       let mk = sh.marker, ok = !!mk && M._stepMarkAt(mk, r, G_WN);
+      if (!ok && mk && mk.at && mk.at.keep === true && (mk.at.level === undefined || mk.at.level === M.level) && M._stepDoneI() < 0) { const kh = M._keptMk(i, G_WN); if (kh) { mk = kh; ok = true; } }
       while (!ok && mk && mk.then) { mk = mk.then; ok = M._stepMarkAt(mk, r, G_WN); }
       if (!ok && sh !== r && r.marker && r.marker !== sh.marker) {
         mk = r.marker; ok = M._stepMarkAt(mk, r, G_WN);
@@ -28165,7 +28430,10 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       if (fresh) for (let k = 0; k < r.sayToo.length; k++) M._stepLine(r.sayToo[k], i, true);
     },
     _stepLine(id, i, once) {
-      const run = M.run, C = run.C, ri = C.radioIndex[id];
+      const run = M.run, C = run.C;
+      let ri = C.radioIndex[id];
+      const BL = ri !== undefined && C.radio[ri].def ? C.radio[ri].def.byLevel : null;
+      if (BL && typeof BL[M.level] === 'string' && C.radioIndex[BL[M.level]] !== undefined) { ri = C.radioIndex[BL[M.level]]; id = C.radio[ri].id; }
       if (ri === undefined || run.phase === 'extracted' || run.phase === 'failed') return false;
       if (once && run.radioAt[ri] !== Infinity) return false;
       if (M.radio && M.radio.id === id && run.clock < M.radioUntil) return false;
@@ -32000,7 +32268,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
 
   function report(where, e) { if (CW.Debug && CW.Debug.report) CW.Debug.report('fight ' + where, e); }
   function mins(s) { const v = Math.max(0, Math.ceil(s)), m = Math.floor(v / 60), r = v % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
-  function exitShut(id) { for (let k = 0; k < TF.fights.length; k++) { const F = TF.fights[k]; if ((F.state === ON || F.shut || (F.state === LOST && F.endWhy === 'fallen' && TF.guided)) && F.def.holds === id) return true; } return false; }
+  function exitShut(id) { for (let k = 0; k < TF.fights.length; k++) { const F = TF.fights[k]; if ((F.state === ON || F.shut || (F.state === LOST && TF.guided && (F.endWhy === 'fallen' || (F.endWhy === 'time' && F.lostShut)))) && F.def.holds === id) return true; } return false; }
   function leftOf(id) { return TF.left(id); }
   function guidedRun(def, level) {
     if ((level || 'normal') === 'hard' || !def || !Array.isArray(def.steps) || !def.steps.length || !CW.MissionSteps) return false;
@@ -32036,15 +32304,18 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         }
       }
       for (const f of fights) {
-        const gOn = guidedRun(def, CW.MissionGame && CW.MissionGame.level ? CW.MissionGame.level : 'normal');
+        const gLv = CW.MissionGame && CW.MissionGame.level ? CW.MissionGame.level : 'normal', gOn = guidedRun(def, gLv);
         (f.waves || []).forEach((w, k) => {
           if (w && w.guidedOnly && !gOn) return;
           const head = w && Array.isArray(w.way) ? TF._place(W, w.way[0], D, def) : null;
           if (!head) { report('dress', new Error(kind + ': fight ' + f.id + ' wave ' + (k + 1) + ': its way\'s head is not on the walk map')); return; }
+          const gm = gOn && w.guided && w.guided.mine && typeof w.guided.mine === 'object' ? +w.guided.mine[gLv] || 0 : 0;
+          const ghL = gOn && w.guided && w.guided.harm && typeof w.guided.harm === 'object' && typeof w.guided.harm[gLv] === 'string' && CW.Difficulty ? CW.Difficulty.LEVELS[w.guided.harm[gLv]] : null;
+          const gh = ghL ? { hit: +ghL.hit, damage: +ghL.damage } : null;
           for (let j = 0; j < (w.men > 0 ? w.men | 0 : 5); j++) {
             const id = f.id + '_w' + (k + 1) + '_' + (j + 1);
             if (has(id)) continue;
-            add.push({ id, type: w.type || 'rifleman', look: w.look || undefined, x: head.x, z: head.z, yaw: 0, weapon: w.weapon || undefined, wave: true, mine: !!w.mine });
+            add.push({ id, type: w.type || 'rifleman', look: w.look || undefined, x: head.x, z: head.z, yaw: 0, weapon: w.weapon || undefined, wave: true, mine: !!w.mine || gm > 0, harm: gh || undefined });
             away[id] = f.id;
           }
         });
@@ -32096,6 +32367,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       TF._ownMake(S.people.length);
       TF.fights = [];
       TF.guided = guidedRun(def, TF.E && TF.E.level);
+      const fLv = TF.E && TF.E.level ? TF.E.level : 'normal', byLv = (v) => (v && typeof v === 'object' ? +v[fLv] || 0 : +v || 0);
       for (const f0 of Array.isArray(entry.fights) ? entry.fights : []) {
         if (!f0 || typeof f0.id !== 'string') continue;
         const g = TF.guided && f0.guided && typeof f0.guided === 'object' ? f0.guided : null;
@@ -32108,19 +32380,23 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           const way = Array.isArray(w.way) ? w.way : [];
           const head = TF._place(W, way[0], D, def), end = TF._place(W, way[way.length - 1], D, def) || at;
           const lv = TF.E && TF.E.level ? TF.E.level : 'normal', sg = w.signal && typeof w.signal === 'object' ? +w.signal[lv] || 0 : 0;
+          const mr = TF.guided && w.mine && typeof w.mine === 'object' ? +w.mine[lv] || 0 : 0;
           return asDoubles({ after: +w.after || 0, men, head, end, run: !!w.run, come: false, t: -1, line: w.line || null, yaw0: 0, spots: null, way,
             off: !!w0.guidedOnly && !TF.guided, hold: !!w.hold, sig: sg, runSig: !!w.runOnSignal, downLine: w.downLine || null, sigLine: w.signalLine || null,
-            every: +w.every > 0 ? +w.every : 0, n: 0 }, ['after', 't', 'yaw0', 'sig', 'every']);
+            every: +w.every > 0 ? +w.every : 0, n: 0, mineR: mr }, ['after', 't', 'yaw0', 'sig', 'every', 'mineR']);
         });
         const clr = f.won && f.won.clear ? TF._place(W, f.won.clear.at, D, def) : null;
         TF._spread(S, waves, W, D, def, f);
         const any = f.start && Array.isArray(f.start.any) ? f.start.any : [];
         TF.fights.push(asDoubles({ def: f, id: f.id, state: WAITING, t0: 0, heldT: UNHELD, waitLeft: -1, anyHeld: new Float64Array(Math.max(1, any.length)).fill(UNHELD), shot: false, waves, x: at.x, z: at.z,
           sigW: waves.find((v) => v.sig > 0 && !v.off && v.men.length) || null, sig: 0,
-          count: +f.count > 0 ? +f.count : 0, clearX: clr ? clr.x : NaN, clearZ: clr ? clr.z : NaN, clearR: f.won && f.won.clear ? +f.won.clear.r || 30 : 0,
+          count: +f.count > 0 ? +f.count : 0, clearX: clr ? clr.x : NaN, clearZ: clr ? clr.z : NaN, clearR: f.won && f.won.clear ? byLv(f.won.clear.r) || 30 : 0,
+          lostT: f.lost && f.lost.after !== undefined ? byLv(f.lost.after) : FIGHT.lost,
+          lostShut: !!(f.lost && byLv(f.lost.shut) > 0),
+          lostFail: TF.guided && f.lost && f.lost.fail && typeof f.lost.fail === 'object' && typeof f.lost.fail[fLv] === 'string' ? f.lost.fail[fLv] : '',
           waiting: false, endT: -1, endWhy: '', cp: false, back: false, withdraw: false,
           gStart: g && g.start && typeof g.start === 'object' ? g.start : null, gHolds: g && g.holdsFrom && typeof g.holdsFrom === 'object' ? g.holdsFrom : null, shut: false,
-          heldSent: false, evHeld: 'fight_' + f.id + '_held', evWon: 'fight_' + f.id + '_won', evLost: 'fight_' + f.id + '_lost' }, ['t0', 'heldT', 'waitLeft', 'x', 'z', 'count', 'clearX', 'clearZ', 'clearR', 'endT']));
+          heldSent: false, evHeld: 'fight_' + f.id + '_held', evWon: 'fight_' + f.id + '_won', evLost: 'fight_' + f.id + '_lost' }, ['t0', 'heldT', 'waitLeft', 'x', 'z', 'count', 'clearX', 'clearZ', 'clearR', 'lostT', 'endT']));
       }
       TF.on = false; S.fightOn = false;
       TF.lineN = 0; TF.lineHead = 0; AT.checkT = 0; AT.lineNext = 0; lineAt.sec = -1;
@@ -32317,7 +32593,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       for (let k = 0; k < TF.fights.length; k++) {
         const F = TF.fights[k];
         if (F.state === WAITING && TF._starts(S, F)) TF._start(S, F);
-        if (F.state === ON) { TF._waves(S, F); TF._ends(S, F); }
+        if (F.state === ON) { TF._waves(S, F); TF._mine(S, F); TF._ends(S, F); }
         if (F.state === ON && !held) { held = true; TF._held(S); }
         if (F.back) TF._fallBack(S, F);
         if (F.withdraw) TF._withdraw(S, F);
@@ -32376,8 +32652,10 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       const L = F.def.lines || {};
       const M = CW.MissionGame;
       if (M && M.on && M.run && typeof M.run.event === 'function') { try { M.run.event('world', { id: 'fight_' + F.id }); } catch (e) { report('event', e); } }
+      for (let k = 0; k < F.waves.length; k++) if (F.waves[k].mineR > 0) { TF._event('fight_' + F.id + '_mine'); break; }
       if (quiet) return;
-      if (L.start) TF._say(L.start, false, 'story');
+      const LB = L.byLevel && TF.E && L.byLevel[TF.E.level], LS = LB && LB.start ? LB.start : L.start;
+      if (LS) TF._say(LS, false, 'story');
       if (F.def.checkpoint !== false && M && M.on && M.run && M.run.phase === 'play' && typeof M._out === 'function') {
         F.cp = true;
         M._out({ do: 'checkpoint', id: 'fight_' + F.id });
@@ -32492,9 +32770,26 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       if (ok && (won.objective || won.count || won.clear || typeof won.when === 'function')) { TF._end(S, F, WON, 'won'); return; }
       let why = '';
       if (lost.fallen && TF._allDown(S)) why = 'fallen';
-      else if ((lost.after === undefined ? FIGHT.lost : +lost.after) > 0 && el >= (lost.after === undefined ? FIGHT.lost : +lost.after)) why = 'time';
+      else if (F.lostT > 0 && el >= F.lostT) why = 'time';
       else if (typeof lost.when === 'function') { try { if (lost.when(F, S)) why = 'rule'; } catch (e) { report('lost', e); } }
       if (why) TF._end(S, F, LOST, why);
+    },
+    _mine(S, F) {
+      for (let k = 0; k < F.waves.length; k++) {
+        const w = F.waves[k];
+        if (!(w.mineR > 0) || !w.come) continue;
+        const m2 = w.mineR * w.mineR;
+        for (let j = 0; j < w.men.length; j++) {
+          const q = S.people[w.men[j]], dx = q.x - F.clearX, dz = q.z - F.clearZ;
+          q.mine = dx * dx + dz * dz > m2;
+        }
+      }
+    },
+    _mineOff(S, F) {
+      for (let k = 0; k < F.waves.length; k++) {
+        const w = F.waves[k];
+        for (let j = 0; j < w.men.length; j++) { const q = S.people[w.men[j]]; if (w.mineR > 0) q.mine = false; if (q.harm) q.harm = null; }
+      }
     },
     _enemyNear(S, x, z, r) {
       const P = CW.People;
@@ -32520,7 +32815,10 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     _end(S, F, state, why) {
       const P = CW.People;
       F.state = state; F.endT = S.t; F.endWhy = why; F.waiting = false;
+      const fl = state === LOST && F.lostFail ? F.lostFail : '', MR = CW.MissionGame;
+      if (fl && MR && MR.on && MR.run && typeof MR.run.event === 'function') { try { if (MR.run.event('fail', { id: F.evLost, text: fl }) && typeof MR.run.drain === 'function' && typeof MR._out === 'function') MR.run.drain(MR._out); } catch (e) { report('fail', e); } }
       TF._event(state === WON ? F.evWon : F.evLost);
+      TF._mineOff(S, F);
       const L = F.def.lines || {};
       if (state === WON && L.won) TF._say(L.won, false, 'story');
       if (state === WON) {
@@ -32533,8 +32831,9 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
         if (n) F.withdraw = true;
       }
       if (state === LOST) {
-        const ln = why === 'fallen' && L.lostFallen ? L.lostFallen : L.lost;
-        if (ln) TF._say(ln, false, 'story');
+        const LB = L.byLevel && TF.E && L.byLevel[TF.E.level];
+        const ln = why === 'fallen' && L.lostFallen ? L.lostFallen : LB && LB.lost ? LB.lost : L.lost;
+        if (ln && !fl) TF._say(ln, false, 'story');
         for (let i = 0; i < S.n; i++) {
           const q = S.people[i];
           if (q.team !== 'enemy' || q.type.flies || q.life !== P.LIFE.UP || q.down) continue;
@@ -32873,7 +33172,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       if (TF.E) TF.E.logRead = S.logN;
       if (menOk && typeof rec.next === 'number' && rec.next >= 0) AT.checkT = S.t + Math.min(FIGHT.check, rec.next);
       let on = false;
-      for (const F of TF.fights) if (F.state === ON) on = true;
+      for (const F of TF.fights) if (F.state === ON) { on = true; TF._mine(S, F); } else if (F.state === WON || F.state === LOST) TF._mineOff(S, F);
       TF.on = on; S.fightOn = on;
       return true;
     },
@@ -33080,19 +33379,21 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       },
       waves: [
         { after: 0, way: ['sp_0', 'sp_1', 'sp_2', 'sp_3', 'np_5', 'cove'], men: 5, type: 'rifleman', look: 'saltroad', run: true,
-          guided: { after: 0, every: 5, way: ['sp_2', 'sp_3', 'np_5', 'cove'], run: false, runOnSignal: true } },
+          guided: { after: 0, every: 5, way: ['sp_2', 'sp_3', 'np_5', 'cove'], run: false, runOnSignal: true, harm: { easy: 'normal' } } },
         { after: 30, way: ['np_1', 'np_2', 'np_3', 'np_4', 'np_5'], men: 5, type: 'rifleman', look: 'saltroad', run: true,
           line: [['nell', 'Five more coming down the north path from the square.']],
-          guided: { after: 0, every: 6, way: ['k_np_head', 'np_3', 'np_4', 'np_5'], run: false, runOnSignal: true, line: null } },
+          guided: { after: 0, every: 6, way: ['k_np_head', 'np_3', 'np_4', 'np_5'], run: false, runOnSignal: true, line: null, mine: { easy: 30 }, harm: { easy: 'normal' } } },
         { after: 60, way: ['sp_0', 'sp_1', 'sp_2', 'sp_3', 'np_5', 'cove'], men: 5, type: 'rifleman', look: 'saltroad', run: true,
           line: [['nell', 'The last truck: five more on the shore path.']],
           guided: { after: 66, every: 7, way: ['k_np_head', 'np_3', 'np_4', 'np_5', 'cove'], run: false, runOnSignal: true,
+            mine: { easy: 30 },
+            harm: { easy: 'normal' },
             line: [['nell', 'The last truck: five more down the north path.']] } },
         { guidedOnly: true, after: 0, way: ['np_3'], men: 1, type: 'lookout', look: 'saltroad', hold: true, mine: true, signal: { easy: 30, normal: 20 },
           downLine: [['nell', 'Spotter down. The trucks come in blind.']], signalLine: [['nell', 'He\'s called them in.']] },
       ],
-      won: { count: true, clear: { at: 'cove', r: 30, line: 'Boat waiting: clear the landing' } },
-      lost: { fallen: true, after: 900 },
+      won: { count: true, clear: { at: 'cove', r: { easy: 45, normal: 30, hard: 30 }, line: 'Boat waiting: clear the landing' } },
+      lost: { fallen: true, after: { easy: 240, normal: 900, hard: 900 }, shut: { easy: true }, fail: { easy: 'The cove is lost. The men down the north path are yours: stop them before they get close.' } },
       guided: {
         start: { on: 'step', id: 's8_cove', state: 'done' }, holdsFrom: { on: 'objective', id: 'eliminate_rusk' },
         aim: 'Defend the north cove with the boat team',
@@ -33101,6 +33402,8 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           start: [['nell', 'Salt Road trucks on the shore road. Their spotter is on the north path: if he sees the boat team, he calls them straight down.'],
             ['sundown', 'Spotter on the bend, 220 metres, by the rocks. Yours.', 'place'],
             ['boatteam', 'Boat team ashore, four of us at the landing. We hold it with you, Crosswind.']],
+          byLevel: { easy: {
+            lost: [['nell', 'We can\'t hold the cove. Get out by the ridge road past the windmill, Crosswind.']] } },
         },
       },
     }],
@@ -33560,8 +33863,14 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     if (s && M._wayDraws && M._wayDraws(s)) {
       MM.wid = s.id;
       MM.sig = ((MM.sig * 31 + s.k * 7 + s.n) | 0) % 1000003;
-      MM.wx[0] = 0; MM.wy[0] = 0; MM.wn = 1;
-      for (let k = s.k; k < s.n && MM.wn < W_MAX; k++) { toMap(s.pts[k * 3], s.pts[k * 3 + 2]); MM.wx[MM.wn] = XY.x; MM.wy[MM.wn] = XY.y; MM.wn++; }
+      const ln = M.stepLine ? M.stepLine() : null;
+      if (ln === s) {
+        toMap(s.lnx, s.lnz); MM.wx[0] = XY.x; MM.wy[0] = XY.y; MM.wn = 1;
+        for (let j = s.lseg + 1; j < s.lnv && s.lw[j] < s.n && MM.wn < W_MAX; j++) { toMap(s.lv[j * 3], s.lv[j * 3 + 2]); MM.wx[MM.wn] = XY.x; MM.wy[MM.wn] = XY.y; MM.wn++; }
+      } else {
+        MM.wx[0] = 0; MM.wy[0] = 0; MM.wn = 1;
+        for (let k = s.k; k < s.n && MM.wn < W_MAX; k++) { toMap(s.pts[k * 3], s.pts[k * 3 + 2]); MM.wx[MM.wn] = XY.x; MM.wy[MM.wn] = XY.y; MM.wn++; }
+      }
       if (!s.endGoal && MM.wn < W_MAX && !(s.k < s.n && s.use[s.n - 1])) { toMap(s.gx, s.gz); MM.wx[MM.wn] = XY.x; MM.wy[MM.wn] = XY.y; MM.wn++; }
     }
     const def = M.def, SS = run.steps, r = SS ? SS.rec(SS.cur()) : null, pl = M.stepPlace ? M.stepPlace() : '';
@@ -33875,7 +34184,9 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       const title = squareKeys(keys((o.def && o.def.title) || o.text));
       out.optional.push({ id: o.id, title, state, text: title + ' (' + state + ')' });
     }
-    out.fork = typeof def.fork === 'string' ? squareKeys(def.fork) : '';
+    const fo = isPlain(def.forkOff) ? def.forkOff[run.level] : null;
+    const off = isPlain(fo) && !!CW.TeamFight && typeof CW.TeamFight.state === 'function' && ['on', 'won', 'lost'].indexOf(CW.TeamFight.state(String(fo.fight))) >= 0 && !(cur >= 0 && SS.rec(cur).id === fo.except);
+    out.fork = typeof def.fork === 'string' && !off ? squareKeys(def.fork) : '';
     return out;
   }
   function mapGuide(run, info, hud) {
@@ -33891,8 +34202,9 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
       points.push({ id: q.id, x: gx, z: D - gz });
       const s = typeof M.stepWay === 'function' ? M.stepWay() : M.ways ? M.ways[q.id] : null;
       if (!ways.length && s && (typeof M._wayDraws === 'function' ? M._wayDraws(s) : s.n > 0 && s.k < s.n) && p) {
-        const wp = [{ x: p.x, z: D - p.z }];
-        for (let k = s.k; k < s.n; k++) wp.push({ x: s.pts[k * 3], z: D - s.pts[k * 3 + 2], use: !!(s.use && s.use[k]) });
+        const ln = typeof M.stepLine === 'function' ? M.stepLine() : null, wp = [ln === s ? { x: s.lnx, z: D - s.lnz } : { x: p.x, z: D - p.z }];
+        if (ln === s) { for (let j = s.lseg + 1; j < s.lnv && s.lw[j] < s.n; j++) { const k = s.lw[j]; wp.push({ x: s.pts[k * 3], z: D - s.pts[k * 3 + 2], use: !!(s.use && s.use[k]) }); } }
+        else for (let k = s.k; k < s.n; k++) wp.push({ x: s.pts[k * 3], z: D - s.pts[k * 3 + 2], use: !!(s.use && s.use[k]) });
         if (!s.endGoal) wp.push({ x: s.gx, z: D - s.gz, end: true });
         ways.push({ id: q.id, points: wp, reaches: !!s.endGoal });
       }
@@ -35670,7 +35982,7 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
     whatsNew(save) {
       if (!isPlain(save) || !isPlain(save.whatsNew)) return null;
       const k = (id) => ST().keyName(ST().keyFor(save, id));
-      if (save.whatsNew.v === '1.4' || save.whatsNew.v === '1.3') {
+      if (save.whatsNew.v === '1.5' || save.whatsNew.v === '1.4' || save.whatsNew.v === '1.3') {
         const own = strList(save.whatsNew.lines), use = k('use');
         const six = [
           'One step at a time. On Easy and Normal the top of the screen shows your step, its keys and what comes next.',
@@ -35680,6 +35992,14 @@ window.CW.BUILD = "1.4.0-8863d73179f53df3";
           'A save keeps the world. On Easy and Normal, Continue puts every man back where he stood and a fight back where it was.',
           '[' + use + '] in every view. Through the scope, the binoculars and the drone a step shows its distance and "Hold [' + use + ']".',
         ];
+        if (save.whatsNew.v === '1.5') {
+          const two = [
+            'The dotted line starts ahead of you. On Easy and Normal the dots begin a few metres on along your way, and a marker counts the metres of the way that are left.',
+            'Mission 1\'s cove on Easy. The men who come down the north path are yours: stop them before they get close.',
+          ];
+          const under = save.whatsNew.older === true ? six.slice(3).concat(six.slice(0, 1)) : [];
+          return { title: 'New in 1.5', own: own.length, lines: two.concat(under, own) };
+        }
         return { title: 'New in 1.4', own: own.length, lines: six.concat(own) };
       }
       if (save.whatsNew.v === '1.2') {
@@ -93984,6 +94304,7 @@ void main() {
   for (let i = 0; i < NDIR; i++) { DX[i] = Math.sin(i * DSTEP); DY[i] = -Math.cos(i * DSTEP); }
   const PLC = { x0: 0, y0: 0 };
   const ABV = { on: false, r: 0 };
+  const BK = { on: false };
   const STK = { on: false, x0: 0, top: 0, bot: 0 };
   function plateFree(x0, y0, x1, y1, pass, lens, PB, pn) {
     if (guideHit(x0, y0, x1, y1)) return false;
@@ -94094,6 +94415,24 @@ void main() {
     PLC.x0 = x0; PLC.y0 = y0;
     return 16;
   }
+  const GLASS_CLEAR = 70 / 294.4;
+  function backPlace(ax, ay, d, pw, ph, w, h, PB, pn) {
+    if (GL.n === 0) return false;
+    const e = SZ.edge, W = R(w), H = R(h), cx = GL.cx0, cy = GL.cy0, cl = GL.r0 * GLASS_CLEAR;
+    let x0 = R(ax) - (pw >> 1);
+    if (x0 + pw > W - e) x0 = W - e - pw;
+    if (x0 < e) x0 = e;
+    for (let t = 0; t < 8; t++) {
+      const ring = t >> 1, y0 = (t & 1) === 0 ? R(ay) - d - ph - ring * (ph + SZ.gap) : R(ay) + d + ring * (ph + SZ.gap);
+      if (y0 < e || y0 + ph > H - e) continue;
+      const nx = cx < x0 ? x0 : cx > x0 + pw ? x0 + pw : cx, ny = cy < y0 ? y0 : cy > y0 + ph ? y0 + ph : cy;
+      if ((nx - cx) * (nx - cx) + (ny - cy) * (ny - cy) < cl * cl) continue;
+      if (!plateFree(x0, y0, x0 + pw, y0 + ph, 1, true, PB, pn)) continue;
+      PLC.x0 = x0; PLC.y0 = y0;
+      return true;
+    }
+    return false;
+  }
   const near = (q) => q < 4;
   const mkText = () => ({ s: '', x: 0, y: 0, f: '', px: 0, lw: 1, col: '', align: 'left', x0: 0, y0: 0, x1: 0, y1: 0, dim: false });
   const mkPlate = () => ({ on: false, x0: 0, y0: 0, x1: 0, y1: 0 });
@@ -94101,7 +94440,7 @@ void main() {
   const PRT = [PRT0, PRT1], PRP = [PRP0, PRP1];
   function plate(g, s, f, col, ax, ay, dir, d0, d, w, h, lens, PB, pn, T, B) {
     const tw = R(CW.LookHUDParts.width(g, f, s)), pw = tw + 2 * SZ.padX, ph = SZ.asc + SZ.desc + 2 * SZ.padY;
-    place(ax, ay, dir, d0, d, pw, ph, w, h, lens, PB, pn);
+    if (!(BK.on && backPlace(ax, ay, d, pw, ph, w, h, PB, pn))) place(ax, ay, dir, d0, d, pw, ph, w, h, lens, PB, pn);
     B.on = true; B.x0 = PLC.x0; B.y0 = PLC.y0; B.x1 = PLC.x0 + pw; B.y1 = PLC.y0 + ph;
     T.s = s; T.f = f; T.col = col; T.lw = SZ.lw; T.align = 'left';
     T.x = B.x0 + SZ.padX; T.y = B.y0 + SZ.padY + SZ.asc;
@@ -94216,8 +94555,18 @@ void main() {
     let ux = 0, uy = -1;
     if (m.on) { const dx = m.x - cx, dy = m.y - cy, dd = Math.sqrt(dx * dx + dy * dy); if (dd >= 1) { ux = dx / dd; uy = dy / dd; } }
     else { const an = (lens && typeof m.ga === 'number' ? m.ga : m.angle) || 0; ux = Math.sin(an); uy = -Math.cos(an); }
+    let sideOn = false, sideY = 0;
+    if (!lens && !m.on && !m.above && !m.below && st.mode !== 'drone' && uy < -1e-9) {
+      const V = CW.Game && CW.Game.view, fy = V && V.fovY > 0 ? V.fovY : 0.9599310885968813, th = V && typeof V.pitch === 'number' ? V.pitch : 0;
+      const fl = (h / 2) / Math.tan(fy / 2), aa = ux < 0 ? -ux : ux, bb = -uy, pp = rp + SZ.gap;
+      if (aa >= bb * ((w / 2) - 24) * Math.cos(th) / fl && aa * (h / 2 - pp) < bb * (w / 2 - pp)) {
+        sideOn = true; sideY = h / 2;
+        ux = ux < 0 ? -1 : 1; uy = 0;
+      }
+    }
     let x = cx, y = cy;
     if (lens) {
+      if (st.mode === 'scope' && a !== 6 && !m.above && !m.below && (m.angle > 1.5707963267948966 || m.angle < -1.5707963267948966) && Math.abs(Math.abs(m.ga) - 1.5707963267948966) < 1e-9) { s = behindOf(s); BK.on = true; }
       const sn = ux < 0 ? -0.0697564737441253 : 0.0697564737441253, c = 0.9975640502598242;
       let vx = ux, vy = uy;
       for (let t = 0; t < 24; t++) {
@@ -94239,10 +94588,11 @@ void main() {
       if (a !== 6 && st.mode !== 'drone') {
         if (m.above) { if (!m.onLevel) s = aboveOf(s); }
         else if (m.below) { if (!m.onLevel) s = belowOf(s); }
-        else if (flat && uy > 0 && (m.word === 'Go' || m.word === 'Meet' || m.word === 'Leave' || m.word === 'Use')) s = behindOf(s);
+        else if (flat && uy > 0) s = behindOf(s);
       }
       ABV.on = flat && uy > 0; ABV.r = rp;
       x = Math.round(cx + ux * tt); y = Math.round(cy + uy * tt);
+      if (sideOn) y = Math.round(sideY);
       let along = 0;
       for (let t = 0; t < 8; t++) {
         const x0 = x - p, y0 = y - p, x1 = x + p, y1 = y + p;
@@ -94300,7 +94650,7 @@ void main() {
     xbAdd(x - rp, y - rp, x + rp, y + rp);
     CH.x = x; CH.y = y; CH.ux = ux; CH.uy = uy;
     plate(g, s, SZ.f, col, x, y, dir, d, d, w, h, lens, PB, pn, MKT, MKP);
-    ABV.on = false;
+    ABV.on = false; BK.on = false;
   }
   function brackets(g, st, M2, w, h, PB, pn) {
     const C = CW.LookHUDParts.C, n = M2.n < 16 ? M2.n : 16, mw = st.mark && st.mark.word, col = mw && mw !== 'Tag' ? C.amber : C.green, a0 = g.globalAlpha;

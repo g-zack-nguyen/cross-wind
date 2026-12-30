@@ -7,6 +7,13 @@ An original offline sniper game for a laptop browser: scout, tag, read the wind 
 Crosswind is made for a desktop browser on a laptop or a desktop computer, with a keyboard and a mouse: Safari,
 Chrome, Edge or Firefox. There is no phone or tablet version.
 
+## What's new in 1.5.0
+
+- The dotted line starts ahead of you: on Easy and Normal the dots begin a few metres on along your way, and the marker counts the metres of the way that are left.
+- Doors on your way: beside a door the dots run to its opening and the marker stands on it (Easy and Normal).
+- A marker whose target is behind you says ", behind you", whatever kind of marker it is, and one whose target is just off the side of the screen stands at that side's edge with an arrow to that side (Easy and Normal; Hard keeps 1.2's markers).
+- Mission 1's cove on Easy: the men who come down the north path are yours to stop, and if the cove is lost the mission fails and Restart from checkpoint starts you again at the fight.
+
 ## What's new in 1.4.0
 
 - Shorter walks: on Easy and Normal the long walks and waits are cut short (the screen fades to their last stretch), and some missions start and end closer.
@@ -56,7 +63,7 @@ new version is out, the game says **New version ready** with an **Update now** b
 ## These files
 
 The finished game for GitHub Pages: 74 files in one folder, no sub-folders. A new version replaces all of
-them in one commit. Version 1.4.0 (build 1.4.0-8863d73179f53df3).
+them in one commit. Version 1.5.0 (build 1.5.0-173bbb3b352d6145).
 
 Crosswind itself: all rights reserved, see LICENSE. The 3D world is drawn with three.js, under the MIT License: see
 three.LICENSE.txt.
